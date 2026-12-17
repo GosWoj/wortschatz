@@ -3,7 +3,7 @@ import { useState } from 'react'
 export const layouts = ['Cards', 'List', 'Compact'] as const
 export type Layout = (typeof layouts)[number]
 
-export const palettes = ['Original', 'Lagoon', 'Plum', 'Terracotta'] as const
+export const palettes = ['Terracotta', 'Lagoon', 'Plum', 'Original'] as const
 export const details = ['Inline', 'Side panel'] as const
 
 function read<T extends string>(key: string, choices: readonly T[]): T {
