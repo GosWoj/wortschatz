@@ -68,7 +68,7 @@ export function Appearance({ display: d }: { display: Display }) {
           </div>
           <p>
             {detail === 'Inline'
-              ? 'Expand a word where it appears in the list.'
+              ? 'Open individual sections below a word in the list.'
               : 'Open a focused view without shifting the list.'}
           </p>
           <button className="primary" onClick={() => ref.current?.close()}>

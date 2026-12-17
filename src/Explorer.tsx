@@ -252,7 +252,7 @@ export function Explorer(
               </div>
               {visible &&
                 (props.display.detail === 'Inline' ? (
-                  <Details w={displayWord} e={c.entry} translated={translated} />
+                  <Details collapsible w={displayWord} e={c.entry} translated={translated} />
                 ) : (
                   <WordPanel
                     word={displayWord}

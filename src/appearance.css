@@ -263,3 +263,48 @@ html:has(dialog[open]) {
     font-size: 12px;
   }
 }
+.word-section {
+  border-top: 1px solid var(--stroke);
+}
+.details .metadata + .word-section,
+.details .pattern + .word-section {
+  margin-top: 14px;
+}
+.word-section summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  list-style: none;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 620;
+  cursor: pointer;
+  scroll-margin-bottom: 90px;
+}
+.word-section summary::-webkit-details-marker {
+  display: none;
+}
+.word-section summary svg {
+  color: var(--green);
+}
+.word-section[open] > summary svg {
+  transform: rotate(180deg);
+}
+.word-section[open] > summary,
+.word-section summary:hover {
+  color: var(--green);
+}
+.word-section > div {
+  padding-bottom: 12px;
+}
+.word-section > div > :first-child {
+  margin-top: 0;
+}
+.word-section > div > :last-child {
+  margin-bottom: 0;
+}
+article > .details:has(.word-section) {
+  padding-bottom: 6px;
+}

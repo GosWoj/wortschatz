@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Volume2, Star } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Volume2, Star, ChevronDown } from 'lucide-react'
 import { blank, statuses, mark, type Word, type Progress, type Entry } from './model.ts'
 import { persons, tenses } from './practice.ts'
 export type Props = { p: Progress; update: (p: Progress) => void }
@@ -93,7 +93,44 @@ export function controls({ p, update }: Props, w: Word) {
     edit: (e: Entry) => update({ ...p, entries: { ...p.entries, [w.rank]: e } }),
   }
 }
-export function Details({ w, e, translated }: { w: Word; e: Entry; translated: boolean }) {
+function DetailSection({
+  title,
+  collapsible,
+  children,
+}: {
+  title: string
+  collapsible: boolean
+  children: ReactNode
+}) {
+  if (!collapsible)
+    return (
+      <>
+        <h4>{title}</h4>
+        {children}
+      </>
+    )
+  return (
+    <details className="word-section">
+      <summary>
+        {title}
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
+      <div>{children}</div>
+    </details>
+  )
+}
+
+export function Details({
+  w,
+  e,
+  translated,
+  collapsible = false,
+}: {
+  w: Word
+  e: Entry
+  translated: boolean
+  collapsible?: boolean
+}) {
   const c = w.comparison
   return (
     <div className="details">
@@ -156,30 +193,31 @@ export function Details({ w, e, translated }: { w: Word; e: Entry; translated: b
             <br />
             {translated ? v.pattern : v.pattern.replace(/\s*\([^)]*\)/g, '')}
           </p>
-          <h4>Present tense</h4>
-          <dl className="forms">
-            {v.forms.map((f, i) => (
-              <div key={i}>
-                <dt>{persons[i]}</dt>
-                <dd lang="de">{f}</dd>
+          <DetailSection title="Present tense" collapsible={collapsible}>
+            <dl className="forms">
+              {v.forms.map((f, i) => (
+                <div key={i}>
+                  <dt>{persons[i]}</dt>
+                  <dd lang="de">{f}</dd>
+                </div>
+              ))}
+            </dl>
+          </DetailSection>
+          <DetailSection title="Other tenses and examples" collapsible={collapsible}>
+            {v.lines.map((s, i) => (
+              <div className="example" key={i}>
+                <div>
+                  <b>{tenses[i]}</b>
+                  <span lang="de">{s}</span>
+                </div>
+                <Sound value={s} />
               </div>
             ))}
-          </dl>
-          <h4>Examples</h4>
-          {v.lines.map((s, i) => (
-            <div className="example" key={i}>
-              <div>
-                <b>{tenses[i]}</b>
-                <span lang="de">{s}</span>
-              </div>
-              <Sound value={s} />
-            </div>
-          ))}
+          </DetailSection>
         </section>
       ))}
       {w.phrase && (
-        <>
-          <h4>Useful phrase</h4>
+        <DetailSection title="Common expressions" collapsible={collapsible}>
           <div className="example">
             <div>
               <span lang="de">{w.phrase.split(' = ')[0]}</span>
@@ -187,21 +225,34 @@ export function Details({ w, e, translated }: { w: Word; e: Entry; translated: b
             </div>
             <Sound value={w.phrase.split(' = ')[0]} />
           </div>
-        </>
+        </DetailSection>
       )}
       {translated && w.note && (
-        <>
-          <h4>Usage</h4>
+        <DetailSection title="Usage" collapsible={collapsible}>
           <p>{w.note}</p>
-        </>
+        </DetailSection>
       )}
-      {e.reviews > 0 && (
-        <p>
-          {e.correct} correct · {e.incorrect} missed · Last reviewed{' '}
-          {new Date(e.last).toLocaleString()}
-        </p>
+      {(collapsible || e.reviews > 0 || e.next > 0) && (
+        <DetailSection title="Learning history" collapsible={collapsible}>
+          <p>
+            {e.status} ·{' '}
+            {e.reviews === 0
+              ? 'No reviews yet'
+              : e.reviews === 1
+                ? '1 review'
+                : e.reviews + ' reviews'}
+          </p>
+          {e.reviews > 0 && (
+            <>
+              <p>
+                {e.correct} correct · {e.incorrect} missed
+              </p>
+              <small>Last reviewed {new Date(e.last).toLocaleString()}</small>
+            </>
+          )}
+          {e.next > 0 && <small>Next review {new Date(e.next).toLocaleString()}</small>}
+        </DetailSection>
       )}
-      {e.next > 0 && <small>Next review {new Date(e.next).toLocaleString()}</small>}
     </div>
   )
 }
