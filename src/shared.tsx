@@ -97,58 +97,104 @@ export function Details({ w, e, translated }: { w: Word; e: Entry; translated: b
   const c = w.comparison
   return (
     <div className="details">
-      <strong>
+      <div className="metadata">
         {w.kind} · {w.level} (estimated) · {w.topic}
-      </strong>
+      </div>
       {w.article && (
-        <p>
-          Article · {w.article}　
-          {w.article === 'die (plural)'
-            ? 'Plural only'
-            : 'Singular · ' +
-              w.de
-                .split(' / ')
-                .filter((x) => /^(der|die|das) /.test(x))
-                .join(' / ') +
-              '　Plural · ' +
-              w.plural}
-        </p>
-      )}
-      {translated && w.note && <p>{w.note}</p>}
-      {w.phrase && (
-        <p>
-          {translated ? w.phrase : w.phrase.split(' = ')[0]}{' '}
-          <Sound value={w.phrase.split(' = ')[0]} />
-        </p>
+        <dl className="inflection">
+          <div>
+            <dt>Article</dt>
+            <dd>{w.article}</dd>
+          </div>
+          {w.article !== 'die (plural)' && (
+            <div>
+              <dt>Singular</dt>
+              <dd>
+                {w.de
+                  .split(' / ')
+                  .filter((x) => /^(der|die|das) /.test(x))
+                  .join(' / ')}
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>Plural</dt>
+            <dd>{w.article === 'die (plural)' ? w.de : w.plural}</dd>
+          </div>
+        </dl>
       )}
       {c && (
-        <p>
-          {c.positive}
-          {translated && ' · ' + c.en} {c.comparative && ' · ' + c.comparative}{' '}
-          {c.superlative && ' · ' + c.superlative} {translated && c.note}
-        </p>
+        <>
+          {translated && c.en !== w.en && <p>{c.en}</p>}
+          <dl className="inflection">
+            {[
+              ['Positive', c.positive],
+              ['Comparative', c.comparative],
+              ['Superlative', c.superlative],
+            ].map(
+              ([label, form]) =>
+                form && (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{form}</dd>
+                  </div>
+                ),
+            )}
+          </dl>
+          {translated && c.note && <p>{c.note}</p>}
+        </>
       )}
       {w.verbs.map((v) => (
         <section key={v.verb}>
-          <h3>
-            {v.verb} <Sound value={v.verb} />
-            {translated && ' · ' + v.en}
-          </h3>
-          {v.kind} · {translated ? v.pattern : v.pattern.replace(/\s*\([^)]*\)/g, '')}
-          <div className="forms">
+          {w.verbs.length > 1 || w.de !== v.verb ? (
+            <h3>
+              {v.verb} <Sound value={v.verb} /> {translated && ' · ' + v.en}
+            </h3>
+          ) : null}
+          <p className="pattern">
+            <b>{v.kind}</b>
+            <br />
+            {translated ? v.pattern : v.pattern.replace(/\s*\([^)]*\)/g, '')}
+          </p>
+          <h4>Present tense</h4>
+          <dl className="forms">
             {v.forms.map((f, i) => (
               <div key={i}>
-                {persons[i]} <b>{f}</b>
+                <dt>{persons[i]}</dt>
+                <dd lang="de">{f}</dd>
               </div>
             ))}
-          </div>
+          </dl>
+          <h4>Examples</h4>
           {v.lines.map((s, i) => (
-            <div key={i}>
-              <b>{tenses[i]}</b>　<span lang="de">{s}</span> <Sound value={s} />
+            <div className="example" key={i}>
+              <div>
+                <b>{tenses[i]}</b>
+                <span lang="de">{s}</span>
+              </div>
+              <Sound value={s} />
             </div>
           ))}
         </section>
       ))}
+      {w.phrase && (
+        <>
+          <h4>Useful phrase</h4>
+          <div className="example">
+            <div>
+              <span lang="de">{w.phrase.split(' = ')[0]}</span>
+              {translated && <small>{w.phrase.split(' = ')[1]}</small>}
+            </div>
+            <Sound value={w.phrase.split(' = ')[0]} />
+          </div>
+        </>
+      )}
+      {translated && w.note && (
+        <>
+          <h4>Usage</h4>
+          <p>{w.note}</p>
+        </>
+      )}
       {e.reviews > 0 && (
         <p>
           {e.correct} correct · {e.incorrect} missed · Last reviewed{' '}

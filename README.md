@@ -1,5 +1,7 @@
 # Wortschatz
 
+[Open Wortschatz online](https://goswoj.github.io/german-high-frequency-words/)
+
 A personal German vocabulary explorer and study app built with React, TypeScript and Vite. All study data stays in the browser. The production site serves static files and uses the device’s speech synthesis service for German audio.
 
 ## Run locally
@@ -22,6 +24,8 @@ npm run preview
 Tests regenerate the data and check rank relationships, filters, questions, scheduling and storage. The production build regenerates the JSON and runs TypeScript before bundling.
 
 ## Study
+
+The explorer starts with 25 words and adds up to 25 more each time you reach the bottom. Searching, filtering or changing sort order resets the list. The palette button in the header changes the site colors and switches between inline details and a side panel. These settings stay in your browser.
 
 Choose **Cards** for larger German words, **List** for a table or **Compact** for denser rows. **Hide English** hides translations in Vocabulary, including expanded entries. **Reveal** shows one translation at a time. **Show English** restores them all. The browser remembers the layout and English visibility. These choices leave flashcard and exercise answers unchanged.
 

@@ -8,7 +8,6 @@ import {
   ArrowUpDown,
   ChevronDown,
   ChevronRight,
-  ChevronLeft,
   Layers,
   Search,
   SlidersHorizontal,
@@ -27,6 +26,8 @@ import {
   type Filters,
 } from './model.ts'
 import { Select, Status, Favorite, controls, Details, Sound, type Props } from './shared.tsx'
+import { useBatches } from './useBatches.ts'
+import { WordPanel } from './Appearance.tsx'
 import { layouts, type Display } from './display.ts'
 const viewIcons = { Cards: LayoutGrid, List, Compact: AlignJustify }
 export function Explorer(
@@ -42,14 +43,13 @@ export function Explorer(
   const [revealed, reveal] = useState<number | null>(null)
   const [panel, toggle] = useState(false)
   const [open, expand] = useState(0)
-  const [page, go] = useState(0)
+
   const list = useMemo(() => filterWords(f, p), [f, p])
-  const last = Math.max(0, Math.ceil(list.length / 25) - 1),
-    current = Math.min(last, page)
+  const { limit, edge, resetLimit, more, load } = useBatches(list.length)
   function patch(change: Partial<Filters>) {
     set({ ...f, ...change })
     reveal(null)
-    go(0)
+    resetLimit()
     expand(0)
   }
   const facets = [
@@ -179,7 +179,7 @@ export function Explorer(
             <span key={s}>{s}</span>
           ))}
         </div>
-        {list.slice(current * 25, current * 25 + 25).map((w) => {
+        {list.slice(0, limit).map((w) => {
           const c = controls(props, w),
             visible = open === w.rank
           const translated = !hidden || revealed === w.rank
@@ -250,7 +250,19 @@ export function Explorer(
                   {visible ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
                 </button>
               </div>
-              {visible && <Details w={displayWord} e={c.entry} translated={translated} />}
+              {visible &&
+                (props.display.detail === 'Inline' ? (
+                  <Details w={displayWord} e={c.entry} translated={translated} />
+                ) : (
+                  <WordPanel
+                    word={displayWord}
+                    entry={c.entry}
+                    translated={translated}
+                    hidden={hidden}
+                    toggle={() => reveal(translated ? null : w.rank)}
+                    close={() => expand(0)}
+                  />
+                ))}
             </article>
           )
         })}
@@ -260,33 +272,17 @@ export function Explorer(
           </div>
         )}
       </div>
-      {last > 0 && (
+      {list.length > 0 && (
         <div className="paging">
-          <button
-            className="box"
-            disabled={!current}
-            aria-label="Previous page"
-            onClick={() => {
-              reveal(null)
-              go(current - 1)
-              scrollTo(0, 0)
-            }}
-          >
-            <ChevronLeft />
-          </button>
-          Page {current + 1} of {last + 1}
-          <button
-            aria-label="Next page"
-            className="box"
-            disabled={current === last}
-            onClick={() => {
-              reveal(null)
-              go(current + 1)
-              scrollTo(0, 0)
-            }}
-          >
-            <ChevronRight />
-          </button>
+          <span role="status">
+            {Math.min(limit, list.length)} of {list.length}
+          </span>
+          {more > 0 && (
+            <button ref={edge} className="box" onClick={load}>
+              Load {more} more
+            </button>
+          )}
+          <button onClick={() => window.scrollTo(0, 0)}>Back to top</button>
         </div>
       )}
     </>

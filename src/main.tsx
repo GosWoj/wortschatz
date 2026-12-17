@@ -11,6 +11,8 @@ import {
 } from 'lucide-react'
 import './style.css'
 import './display.css'
+import './appearance.css'
+import { Appearance } from './Appearance.tsx'
 import { useDisplay } from './display.ts'
 import {
   empty,
@@ -102,7 +104,11 @@ function App() {
     .sort((a, b) => p.entries[a.rank].next - p.entries[b.rank].next)
   const props = { p, update }
   return (
-    <div data-layout={display.layout} className={dark ? 'app dark' : 'app'}>
+    <div
+      data-palette={display.palette}
+      data-layout={display.layout}
+      className={dark ? 'app dark' : 'app'}
+    >
       <header>
         <div className="shell">
           <a href="#vocabulary" className="brand">
@@ -119,20 +125,23 @@ function App() {
               )
             })}
           </nav>
-          <button
-            className="icon theme"
-            aria-label={dark ? 'Light mode' : 'Dark mode'}
-            onClick={() => {
-              theme(!dark)
-              try {
-                localStorage.setItem('wort-theme', dark ? 'light' : 'dark')
-              } catch {
-                warn('Theme cannot be saved.')
-              }
-            }}
-          >
-            {dark ? <Sun /> : <Moon />}
-          </button>
+          <div className="themes">
+            <Appearance display={display} />
+            <button
+              className="icon theme"
+              aria-label={dark ? 'Light mode' : 'Dark mode'}
+              onClick={() => {
+                theme(!dark)
+                try {
+                  localStorage.setItem('wort-theme', dark ? 'light' : 'dark')
+                } catch {
+                  warn('Theme cannot be saved.')
+                }
+              }}
+            >
+              {dark ? <Sun /> : <Moon />}
+            </button>
+          </div>
         </div>
       </header>
       <main className="shell">

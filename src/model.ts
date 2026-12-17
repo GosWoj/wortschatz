@@ -82,10 +82,10 @@ export function parseBackup(raw: string): Progress {
     if (!/^\d{4}-\d\d-\d\d$/.test(date) || !count(n)) throw Error('Invalid activity')
   return p
 }
-export function save(store: Storage, p: Progress) {
+export function save(store: Pick<Storage, 'setItem'>, p: Progress) {
   store.setItem(storageKey, JSON.stringify(p))
 }
-export function load(store: Storage) {
+export function load(store: Pick<Storage, 'getItem'>) {
   return parseBackup(store.getItem(storageKey) ?? JSON.stringify(empty))
 }
 export const classes = [

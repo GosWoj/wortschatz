@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  type Filters,
   words,
   initial,
   empty,
@@ -37,7 +38,7 @@ test('all rank relationships and distinct verb variants', () => {
   assert.match(words[491].verbs[1].lines[0], /genützt/)
 })
 test('conjugations, gender, plurals, multiple classes and combined filters', () => {
-  const find = (f) => filterWords({ ...initial, ...f }, empty)
+  const find = (f: Partial<Filters>) => filterWords({ ...initial, ...f }, empty)
   assert.equal(find({ query: 'sprichst' })[0].de, 'sprechen')
   assert.equal(find({ query: 'Bänke' })[0].de, 'die Bank')
   assert.equal(find({ gender: 'Plural only' }).length, 3)
@@ -88,8 +89,11 @@ test('intervals increase with success, then reset after a lapse', () => {
   assert.ok(review(empty, 2, 1, now).entries[2].next < review(empty, 2, 3, now).entries[2].next)
 })
 test('storage round trip with favorites and activity, reject malformed backups', () => {
-  const cache = new Map()
-  const store = { setItem: (k, v) => cache.set(k, v), getItem: (k) => cache.get(k) }
+  const cache = new Map<string, string>()
+  const store = {
+    setItem: (k: string, v: string) => cache.set(k, v),
+    getItem: (k: string) => cache.get(k) ?? null,
+  }
   assert.deepEqual(load(store), empty)
   const p = review(empty, 1, 2)
   p.entries[1].favorite = true
