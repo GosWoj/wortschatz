@@ -46,9 +46,3 @@ The browser stores theme, practice mode and progress in localStorage. Different 
 3. Review the changes, run `npm test` and `npm run build`, and commit the workbook and generated `src/words.json` together. Edit only the workbook to change vocabulary. CEFR levels and topics are estimates.
 
 The source workbook stays out of the site build. The generated vocabulary is readable by site visitors. Anyone with repository access can read the original workbook.
-
-## Deploy to GitHub Pages
-
-Deployment requires a manual run. After approving publication, push the project to the default branch. In the repository’s **Settings → Pages**, select **GitHub Actions** as the source. Under **Actions → Deploy Wortschatz**, choose **Run workflow** on the default branch. The workflow tests, builds, checks for stale JSON and deploys only `dist/`.
-
-Vite uses a relative base and the five views use URL hashes, so direct links such as `/german-high-frequency-words/#flashcards` work without server rewrites. Confirm the deployment URL in the workflow summary and check the vocabulary and review views there.
