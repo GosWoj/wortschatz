@@ -1,0 +1,177 @@
+import data from './words.json' with { type: 'json' }
+export type Word = (typeof data)[number]
+export const words: Word[] = data
+export const statuses = ['Not learned', 'Learning', 'Mastered']
+export const ratings = ['Again', 'Hard', 'Good', 'Easy']
+export const blank = {
+  status: statuses[0],
+  favorite: false,
+  reviews: 0,
+  correct: 0,
+  incorrect: 0,
+  last: 0,
+  next: 0,
+  interval: 0,
+}
+export type Entry = typeof blank
+export type Progress = {
+  version: 1
+  entries: Record<number, Entry>
+  activity: Record<string, number>
+}
+export const empty: Progress = { version: 1, entries: {}, activity: {} }
+export const storageKey = 'wortschatz.v1'
+export const day = 86400000
+export function dateKey(now: number) {
+  const d = new Date(now)
+  return new Date(now - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+}
+export function mark(e: Entry, status: string, now = Date.now()) {
+  const interval = status === statuses[2] ? 30 : 0
+  return { ...e, status, interval, next: status === statuses[0] ? 0 : now + interval * day }
+}
+export function review(p: Progress, id: number, rating: number, now = Date.now()): Progress {
+  const e = p.entries[id] ?? blank
+  const interval = [
+    1 / 144,
+    Math.max(0.5, e.interval * 0.6),
+    Math.max(1, e.interval * 2),
+    Math.max(4, e.interval * 3),
+  ][rating]
+  const days = Math.min(365, interval)
+  const entry = {
+    ...e,
+    status: statuses[days >= 21 ? 2 : 1],
+    reviews: e.reviews + 1,
+    correct: e.correct + Number(rating > 0),
+    incorrect: e.incorrect + Number(!rating),
+    last: now,
+    next: Math.round(now + days * day),
+    interval: days,
+  }
+  const key = dateKey(now)
+  return {
+    ...p,
+    entries: { ...p.entries, [id]: entry },
+    activity: { ...p.activity, [key]: (p.activity[key] ?? 0) + 1 },
+  }
+}
+export function parseBackup(raw: string): Progress {
+  const p = JSON.parse(raw)
+  const object = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v)
+  const count = (n: number) => Number.isSafeInteger(n) && n >= 0
+  if (p?.version !== 1 || !object(p.entries) || !object(p.activity)) throw Error('Invalid file')
+  for (const [id, e] of Object.entries<Entry>(p.entries)) {
+    if (
+      !/^[1-9]\d*$/.test(id) ||
+      +id > 1000 ||
+      !e ||
+      !statuses.includes(e.status) ||
+      typeof e.favorite !== 'boolean' ||
+      ![e.reviews, e.correct, e.incorrect, e.last, e.next].every(count) ||
+      e.next > 8.64e15 ||
+      e.last > 8.64e15 ||
+      e.correct + e.incorrect !== e.reviews ||
+      !Number.isFinite(e.interval) ||
+      e.interval < 0 ||
+      e.interval > 365
+    )
+      throw Error('Invalid word')
+  }
+  for (const [date, n] of Object.entries<number>(p.activity))
+    if (!/^\d{4}-\d\d-\d\d$/.test(date) || !count(n)) throw Error('Invalid activity')
+  return p
+}
+export function save(store: Storage, p: Progress) {
+  store.setItem(storageKey, JSON.stringify(p))
+}
+export function load(store: Storage) {
+  return parseBackup(store.getItem(storageKey) ?? JSON.stringify(empty))
+}
+export const classes = [
+  'Verb',
+  'Noun',
+  'Adjective',
+  'Adverb',
+  'Preposition',
+  'Pronoun',
+  'Determiner',
+  'Conjunction',
+  'Interjection',
+]
+export const levels = [...new Set(words.map((w) => w.level))].sort()
+export const topics = [...new Set(words.map((w) => w.topic))].sort()
+export const genders = ['Masculine', 'Feminine', 'Neuter', 'Plural only']
+export const types = [
+  'Regular',
+  'Irregular',
+  'Strong',
+  'Mixed',
+  'Modal',
+  'Separable',
+  'Reflexive',
+  'Auxiliary',
+]
+export const initial = {
+  query: '',
+  kind: '',
+  level: '',
+  topic: '',
+  gender: '',
+  type: '',
+  status: '',
+  favorite: false,
+  sort: 'Frequency',
+}
+export type Filters = typeof initial
+export const normalize = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ')
+const index = words.map((w) =>
+  [
+    w.de,
+    w.en,
+    w.plural,
+    ...w.verbs.flatMap((v) => [
+      v.verb,
+      ...v.forms,
+      // Perfekt normally ends in the participle. Index the finite past verb
+      // only with a known subject, avoiding auxiliary matches across the deck.
+      v.lines[0]
+        .replace(/[.!?]$/, '')
+        .split(' ')
+        .at(-1),
+      v.lines[1].startsWith('Ich ') ? v.lines[1].split(' ')[1] : '',
+    ]),
+    w.comparison?.comparative,
+    w.comparison?.superlative,
+  ]
+    .filter(Boolean)
+    .map((s) => normalize(s!)),
+)
+export function filterWords(f: Filters, p: Progress) {
+  const q = normalize(f.query)
+  const list = words.filter((w) => {
+    const e = p.entries[w.rank] ?? blank
+    return (
+      (!f.kind || w.kind.includes(f.kind)) &&
+      (!f.level || w.level === f.level) &&
+      (!f.topic || w.topic === f.topic) &&
+      (!f.gender ||
+        w.article
+          .split('/')
+          .includes(['der', 'die', 'das', 'die (plural)'][genders.indexOf(f.gender)])) &&
+      (!f.type ||
+        w.verbs.some((v) => normalize(v.kind).split(/\W+/).includes(normalize(f.type)))) &&
+      (!f.status || e.status === f.status) &&
+      (!f.favorite || e.favorite) &&
+      (!q || index[w.rank - 1].some((t) => t.includes(q)))
+    )
+  })
+  const score = (w: Word) => statuses.indexOf(p.entries[w.rank]?.status ?? statuses[0])
+  if (f.sort === 'German A–Z') list.sort((a, b) => a.de.localeCompare(b.de, 'de'))
+  else if (f.sort === 'Learning progress') list.sort((a, b) => score(b) - score(a))
+  else if (q)
+    list.sort(
+      (a, b) => Number(index[b.rank - 1].includes(q)) - Number(index[a.rank - 1].includes(q)),
+    )
+  return list
+}
