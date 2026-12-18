@@ -1,6 +1,21 @@
+import phraseData from './phrases.json' with { type: 'json' }
 import data from './words.json' with { type: 'json' }
 export type Word = (typeof data)[number]
 export const words: Word[] = data
+// Phrase IDs occupy a separate range. Never use array position as a progress key.
+export const phrases = phraseData.map((row) => ({
+  ...row,
+  rank: 1000 + Number(row.id.slice(7)),
+  de: row.german.shared ?? row.german.informal!,
+  en: row.english,
+  topic: row.situation,
+}))
+export type Phrase = (typeof phrases)[number]
+export type Item = Word | Phrase
+export const catalogue: Item[] = [...words, ...phrases]
+export const byId = new Map(catalogue.map((item) => [item.rank, item]))
+export const situations = [...new Set(phrases.map((p) => p.topic))]
+export const registers = ['Both', 'Informal', 'Formal']
 export const statuses = ['Not learned', 'Learning', 'Mastered']
 export const ratings = ['Again', 'Hard', 'Good', 'Easy']
 export const blank = {
@@ -30,15 +45,25 @@ export function mark(e: Entry, status: string, now = Date.now()) {
   const interval = status === statuses[2] ? 30 : 0
   return { ...e, status, interval, next: status === statuses[0] ? 0 : now + interval * day }
 }
+export function intervalDays(e: Entry, rating: number) {
+  return Math.min(
+    365,
+    [
+      1 / 144,
+      Math.max(0.5, e.interval * 0.6),
+      Math.max(1, e.interval * 2),
+      Math.max(4, e.interval * 3),
+    ][rating],
+  )
+}
+export function delayLabel(days: number) {
+  if (days < 1 / 24) return Math.round(days * 1440) + ' min'
+  if (days < 1) return Math.round(days * 24) + ' hr'
+  return Number(days.toFixed(1)) + ' d'
+}
 export function review(p: Progress, id: number, rating: number, now = Date.now()): Progress {
   const e = p.entries[id] ?? blank
-  const interval = [
-    1 / 144,
-    Math.max(0.5, e.interval * 0.6),
-    Math.max(1, e.interval * 2),
-    Math.max(4, e.interval * 3),
-  ][rating]
-  const days = Math.min(365, interval)
+  const days = intervalDays(e, rating)
   const entry = {
     ...e,
     status: statuses[days >= 21 ? 2 : 1],
@@ -64,7 +89,7 @@ export function parseBackup(raw: string): Progress {
   for (const [id, e] of Object.entries<Entry>(p.entries)) {
     if (
       !/^[1-9]\d*$/.test(id) ||
-      +id > 1000 ||
+      !byId.has(+id) ||
       !e ||
       !statuses.includes(e.status) ||
       typeof e.favorite !== 'boolean' ||
@@ -121,10 +146,12 @@ export const initial = {
   type: '',
   status: '',
   favorite: false,
+  register: 'Both',
   sort: 'Frequency',
 }
 export type Filters = typeof initial
-export const normalize = (s: string) => s.toLowerCase().trim().replace(/\s+/g, ' ')
+export const normalize = (s: string) =>
+  s.toLowerCase().replace(/[’‘]/g, "'").trim().replace(/\s+/g, ' ')
 const index = words.map((w) =>
   [
     w.de,
@@ -174,4 +201,52 @@ export function filterWords(f: Filters, p: Progress) {
       (a, b) => Number(index[b.rank - 1].includes(q)) - Number(index[a.rank - 1].includes(q)),
     )
   return list
+}
+export const phraseInitial = { ...initial, sort: 'Situation' }
+export function filterPhrases(f: Filters, p: Progress) {
+  const q = normalize(f.query)
+  const list = phrases.filter((w) => {
+    const e = p.entries[w.rank] ?? blank
+    return (
+      (!f.topic || f.topic === w.topic) &&
+      (!f.kind || (f.kind === 'Shared wording') === !!w.german.shared) &&
+      (!f.status || e.status === f.status) &&
+      (!f.favorite || e.favorite) &&
+      [w.en, w.de, w.german.formal ?? ''].some((s) => normalize(s).includes(q))
+    )
+  })
+  if (f.sort === 'English A–Z') list.sort((a, b) => a.en.localeCompare(b.en))
+  if (f.sort === 'Learning progress')
+    list.sort(
+      (a, b) =>
+        statuses.indexOf(p.entries[b.rank]?.status ?? statuses[0]) -
+        statuses.indexOf(p.entries[a.rank]?.status ?? statuses[0]),
+    )
+  return list
+}
+export function variants(w: Phrase, register: string) {
+  if (w.german.shared) return [{ label: 'Both', text: w.de }]
+  return [
+    { label: 'Informal · du', text: w.de },
+    { label: 'Formal · Sie', text: w.german.formal! },
+  ].filter((v) => register === 'Both' || v.label.startsWith(register))
+}
+
+// Undo only the last item's scheduling change and its activity count.
+export function undoReview(
+  p: Progress,
+  id: number,
+  previous: Entry | undefined,
+  when: number,
+): Progress {
+  const current = p.entries[id]
+  if (current?.last !== when) return p
+  const entries = { ...p.entries }
+  if (!previous && !current.favorite) delete entries[id]
+  else entries[id] = { ...(previous ?? blank), favorite: current.favorite }
+  const activity = { ...p.activity }
+  const key = dateKey(when)
+  if (activity[key] > 1) activity[key]--
+  else delete activity[key]
+  return { ...p, entries, activity }
 }

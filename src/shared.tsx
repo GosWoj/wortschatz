@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Volume2, Star, ChevronDown } from 'lucide-react'
-import { blank, statuses, mark, type Word, type Progress, type Entry } from './model.ts'
+import { blank, statuses, mark, type Item, type Word, type Progress, type Entry } from './model.ts'
 import { persons, tenses } from './practice.ts'
 export type Props = { p: Progress; update: (p: Progress) => void }
 export function Sound({ value }: { value: string }) {
@@ -49,7 +49,7 @@ export function Select({
   return (
     <label>
       {label}
-      <select value={value} onChange={(e) => change(e.target.value)}>
+      <select aria-label={label} value={value} onChange={(e) => change(e.target.value)}>
         {all && <option value="">All</option>}
         {options.map((v) => (
           <option key={v}>{v}</option>
@@ -87,13 +87,13 @@ export function Favorite({ entry, edit }: { entry: Entry; edit: (e: Entry) => vo
     </button>
   )
 }
-export function controls({ p, update }: Props, w: Word) {
+export function controls({ p, update }: Props, w: Item) {
   return {
     entry: p.entries[w.rank] ?? blank,
     edit: (e: Entry) => update({ ...p, entries: { ...p.entries, [w.rank]: e } }),
   }
 }
-function DetailSection({
+export function DetailSection({
   title,
   collapsible,
   children,

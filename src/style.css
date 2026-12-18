@@ -765,3 +765,14 @@ button.between {
     max-width: 100%;
   }
 }
+
+@media (min-width: 761px) {
+  .row.item .german {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .row.item .english {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}

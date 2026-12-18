@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { words, levels, classes, dateKey, parseBackup, statuses } from './model.ts'
+import {
+  catalogue,
+  phrases,
+  words,
+  levels,
+  classes,
+  dateKey,
+  parseBackup,
+  statuses,
+} from './model.ts'
 import type { Props } from './shared.tsx'
 export function Dashboard({
   p,
@@ -15,7 +24,7 @@ export function Dashboard({
   })
   const total = entries.reduce((a, e) => a + e.reviews, 0)
   const correct = entries.reduce((a, e) => a + e.correct, 0)
-  const missed = words
+  const missed = catalogue
     .filter((w) => p.entries[w.rank]?.incorrect)
     .sort((a, b) => p.entries[b.rank].incorrect - p.entries[a.rank].incorrect)
     .slice(0, 10)
@@ -45,6 +54,10 @@ export function Dashboard({
       <div className="stats">
         {Object.entries({
           'Words studied': studied.length,
+          'Phrases studied': phrases.filter((w) => {
+            const e = p.entries[w.rank]
+            return e && (e.reviews || e.status !== statuses[0])
+          }).length,
           Mastered: entries.filter((e) => e.status === statuses[2]).length,
           Learning: entries.filter((e) => e.status === statuses[1]).length,
           Accuracy: total ? Math.round((correct / total) * 100) + '%' : '—',

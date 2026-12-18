@@ -1,4 +1,4 @@
-import { normalize, type Word } from './model.ts'
+import { variants, normalize, type Item, type Phrase, type Word } from './model.ts'
 export const persons = ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie']
 export const tenses = ['Perfekt', 'Präteritum', 'Futur I']
 export const decks = [
@@ -17,7 +17,7 @@ export const quizzes = [
   'Prepositions and cases',
 ]
 export type Card = {
-  w: Word
+  w: Item
   label: string
   prompt: string
   answer: string
@@ -166,4 +166,37 @@ export function questions(w: Word, mode: string) {
 }
 export function accepts(card: Card, s: string) {
   return card.accepted.some((x) => normalize(x) === normalize(s))
+}
+
+export const conversions = ['Informal → Formal', 'Formal → Informal']
+export function phraseCards(w: Phrase, mode: string, register: string): Card[] {
+  const base = { w, choices: [], explain: w.note ?? '' }
+  if (conversions.includes(mode)) {
+    if (!w.german.formal) return []
+    const [prompt, answer] =
+      mode === conversions[0] ? [w.de, w.german.formal] : [w.german.formal, w.de]
+    return [
+      { ...base, label: mode, prompt, answer, accepted: [answer], speak: answer, explain: w.en },
+    ]
+  }
+  return variants(w, register).map(({ label, text }) => {
+    const reverse = mode === decks[1]
+    const answer = reverse ? text : w.en
+    return {
+      ...base,
+      label: mode + ' · ' + label,
+      prompt: reverse ? w.en : text,
+      answer,
+      speak: text,
+      accepted: [answer],
+    }
+  })
+}
+export function matchesExample(a: string, b: string) {
+  const clean = (s: string) =>
+    normalize(s)
+      .replace(/[.!?,]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  return clean(a) === clean(b)
 }

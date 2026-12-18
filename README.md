@@ -25,23 +25,30 @@ Tests regenerate the data and check rank relationships, filters, questions, sche
 
 ## Study
 
-The explorer starts with 25 words and adds up to 25 more each time you reach the bottom. Searching, filtering or changing sort order resets the list. Inline details are the default on desktop and mobile. Select a word to see its core grammar, then expand individual sections for forms, examples, expressions or learning history. The palette button in the header changes the site colors and switches between inline details and a side panel. These settings stay in your browser.
+Words and Phrases each start with 25 entries and add up to 25 more each time you reach the bottom. Searching, filtering or changing sort order resets the list. Inline details are the default on desktop and mobile. Select a word to see its core grammar, then expand individual sections for forms, examples, expressions or learning history. The palette button in the header changes the site colors and switches between inline details and a side panel. These settings stay in your browser.
 
-Choose **Cards** for larger German words, **List** for a table or **Compact** for denser rows. **Hide English** hides translations in Vocabulary, including expanded entries. **Reveal** shows one translation at a time. **Show English** restores them all. The browser remembers the layout and English visibility. These choices leave flashcard and exercise answers unchanged.
+Choose **Cards** for larger German words, **List** for a table or **Compact** for denser rows. **Hide English** hides translations in Words and Phrases, including expanded entries. **Reveal** shows one translation at a time. **Show English** restores them all. The browser remembers the layout and English visibility. These choices leave flashcard and exercise answers unchanged.
 
 - Search in German or English. Exact matches come first within a frequency search. Combine filters, then choose **Practice words** to study that result set. Use **Favorites** to study starred entries. Open a row for grammar, usage and examples. Click its status to change it.
-- Flashcards and exercises sample up to 20 eligible ranks. Space reveals a flashcard, then 1–4 rate it. Space also submits Good after reveal. When a button has keyboard focus, Space activates that button.
-- Exercises use workbook forms and examples. For typed plurals you can include *die*. The checker accepts listed alternatives and ignores case and extra spaces. Sentence gaps ask for the workbook wording. Missing comparisons, plural-only entries and ambiguous articles are excluded from the corresponding drills.
-- **Daily review** takes all due ranks in due-date order and uses German-to-English recall. Start another review to pick up newly due words.
+- **Phrases** groups 100 everyday expressions by situation. Choose informal, formal or both forms. Shared wording appears in all three views. The formality filter separates paired and shared entries. Related vocabulary opens words from the workbook.
+- **Practice** includes flashcards and exercises for both collections. Choose a session of 5, 10, 20 or 50 items, limited by the number available. Ratings preview the time until the next review. Undo restores the previous schedule and review counts for the last card, even at the end of the session.
+- For phrase exercises, rewrite a sentence in the opposite register. Compare a different answer with the example before marking it equivalent or in need of work.
+- On desktop, Space reveals a flashcard, then 1–4 rate it. Space also submits Good after reveal. When a button has keyboard focus, Space activates that button.
+- Word exercises use workbook forms and examples. For typed plurals you can include *die*. The checker accepts listed alternatives and ignores case and extra spaces. Sentence gaps ask for the workbook wording. Missing comparisons, plural-only entries and ambiguous articles are excluded from the corresponding drills.
+- **Review** takes due words and phrases in due-date order and uses German-to-English recall. When nothing is due, it shows the next review time if scheduled and offers new words.
 - Pronunciation requires an available German system voice. Install one in the operating system if needed. The browser may use an online voice.
 
 ## Scheduling and storage
 
-All modes share one record per workbook rank. Again counts as a miss and schedules a retry in 10 minutes. Hard counts as correct and uses 60% of the previous interval with a 12-hour minimum. Good doubles it with a one-day minimum. Easy triples it with a four-day minimum. Intervals cap at 365 days. Exercises record Good or Again immediately.
+All modes share one record per word or phrase. Informal and formal versions share a schedule. Again counts as a miss and schedules a retry in 10 minutes. Hard counts as correct and uses 60% of the previous interval with a 12-hour minimum. Good doubles it with a one-day minimum. Easy triples it with a four-day minimum. Intervals cap at 365 days. Exercises record Good or Again when graded.
 
 Intervals of 21 days or longer count as mastered. A manual change to Learning schedules immediate review. Mastered schedules 30 days. Not learned clears the schedule. Manual changes preserve review history. Studied counts ranks with a review or an active status. Accuracy counts correct answers across all reviews. A word with multiple classes contributes to each relevant class. Daily counts use local dates.
 
 The browser stores theme, practice mode and progress in localStorage. Different devices, browsers and origins have separate storage. Use **Progress → Export JSON** before moving to another browser or clearing site data. **Import JSON** validates the backup and asks before replacing progress, favorites and activity. Theme stays local. Avoid simultaneous edits in separate tabs.
+
+## Update phrases
+
+Edit `src/phrases.json` independently of the workbook. Preserve each phrase ID. Progress keys use 1–1,000 for word ranks and 1,000 plus the numeric phrase ID for phrases. Each phrase has a shared form or an informal and formal pair. Related links use workbook ranks. Existing word-only backups remain compatible.
 
 ## Update vocabulary
 

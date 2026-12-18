@@ -107,3 +107,85 @@ test('storage round trip with favorites and activity, reject malformed backups',
   p.entries[1].incorrect = -1
   assert.throws(() => parseBackup(JSON.stringify(p)))
 })
+
+import {
+  phrases,
+  phraseInitial,
+  filterPhrases,
+  variants,
+  catalogue,
+  byId,
+  intervalDays,
+  undoReview,
+  dateKey,
+} from '../src/model.ts'
+import { phraseCards, conversions, matchesExample } from '../src/practice.ts'
+
+test('phrase IDs, form pairs and related links stay independent of frequency ranks', () => {
+  assert.equal(phrases.length, 100)
+  assert.equal(byId.size, 1100)
+  assert.equal(catalogue.length, 1100)
+  assert.equal(new Set(phrases.map((w) => w.topic)).size, 10)
+  for (const w of phrases) {
+    assert.ok(w.rank > 1000 && w.rank <= 1100)
+    assert.ok(w.related.length && w.related.every((n) => words[n - 1]?.rank === n))
+    assert.equal(variants(w, 'Both').length, w.german.shared ? 1 : 2)
+    for (const register of ['Informal', 'Formal']) {
+      const variant = variants(w, register)
+      assert.equal(variant.length, 1)
+      for (const mode of decks.slice(0, 2))
+        assert.equal(phraseCards(w, mode, register)[0].speak, variant[0].text)
+    }
+  }
+})
+test('paired rewrites run in both directions and exclude shared wording', () => {
+  for (const mode of conversions) {
+    const cards = phrases.flatMap((w) => phraseCards(w, mode, 'Both'))
+    assert.equal(cards.length, 46)
+    for (const c of cards) {
+      assert.notEqual(c.prompt, c.answer)
+      assert.ok(matchesExample(c.answer.toLowerCase(), c.answer))
+      assert.ok(!matchesExample(c.prompt, c.answer))
+    }
+  }
+})
+test('filter on both languages, situation, register, favorites and learning status', () => {
+  const find = (query: string) => filterPhrases({ ...phraseInitial, query }, empty)
+  assert.equal(find("I don't care")[0].de, 'Das ist mir egal.')
+  const item = find('Passen Sie auf sich auf')[0]
+  assert.equal(item.en, 'Take care!')
+  const p = review(empty, item.rank, 2)
+  p.entries[item.rank].favorite = true
+  const saved = parseBackup(JSON.stringify(p))
+  assert.deepEqual(
+    filterPhrases(
+      {
+        ...phraseInitial,
+        kind: 'Paired forms',
+        favorite: true,
+        status: 'Learning',
+        topic: item.topic,
+      },
+      saved,
+    ),
+    [item],
+  )
+  assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 54)
+})
+test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
+  for (let i = 0; i < 4; i++) {
+    const before = review(empty, 1001, 2, 1700000000000)
+    const now = 1700000010000
+    const after = review(before, 1001, i, now)
+    assert.equal(
+      after.entries[1001].next,
+      Math.round(now + intervalDays(before.entries[1001], i) * day),
+    )
+    assert.deepEqual(undoReview(after, 1001, before.entries[1001], now), before)
+    const other = review(after, 1, 1, now + 1)
+    const restored = undoReview(other, 1001, before.entries[1001], now)
+    assert.equal(restored.activity[dateKey(now)], 2)
+    assert.equal(restored.entries[1], other.entries[1])
+    assert.equal(undoReview(other, 1001, undefined, now - 1), other)
+  }
+})
