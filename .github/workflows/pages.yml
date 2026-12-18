@@ -27,6 +27,18 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: git diff --exit-code -- src/words.json
+      - name: Install Chromium and WebKit
+        run: npx playwright install --with-deps chromium webkit
+      - name: Test production build on desktop and mobile
+        run: npm run test:e2e
+      - name: Save Playwright failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

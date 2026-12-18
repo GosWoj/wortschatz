@@ -23,9 +23,23 @@ npm run preview
 
 ## Testing
 
-Run `npm test` before changing the app and again after your edits. It regenerates the vocabulary, runs the Node tests for data and learning logic, then runs the React component tests with Vitest, Testing Library and jsdom. GitHub Pages runs the full suite before building and deploying.
+Run `npm test` before changing the app and again after your edits. It regenerates the vocabulary, runs the Node tests for data and learning logic, then runs the React component tests with Vitest, Testing Library and jsdom. The Pages workflow runs these tests before building, then tests the built site before deployment.
 
 Use `npm run test:components` for a quicker check while editing components. These tests simulate browser storage, scrolling and speech services. Check visual layout and actual audio playback in a browser. Run `npm run build` to type-check the app and tests and produce the production bundle.
+
+### End-to-end tests
+
+Install the Playwright browsers after `npm ci` and after upgrading Playwright. On Linux, add `--with-deps` to the install command if browser system libraries are missing.
+
+```sh
+npx playwright install chromium webkit
+npm run build
+npm run test:e2e
+```
+
+Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. Each test uses fresh browser storage. The suite covers browsing, saved filters, practice, review, goals and backup recovery in desktop Chromium and WebKit with iPhone 13 touch emulation. To run one profile, append `-- --project=desktop` or `-- --project=mobile` to the test command.
+
+Both profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
 
 ## Study
 
