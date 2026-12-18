@@ -1,6 +1,6 @@
 # Wortschatz
 
-[Open Wortschatz online](https://goswoj.github.io/german-high-frequency-words/)
+[Open Wortschatz online](https://goswoj.github.io/wortschatz/)
 
 A personal German vocabulary explorer and study app built with React, TypeScript and Vite. All study data stays in the browser. The production site serves static files and uses the device’s speech synthesis service for German audio.
 
