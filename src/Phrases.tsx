@@ -9,7 +9,11 @@ export function Phrases(props: Props & BrowseProps & { show: (id: number) => voi
   const { p, display, filters: f } = props
   const [visible, reveal] = useState(0)
   const list = useMemo(() => filterPhrases(f, p), [f, p])
-  const { limit, edge, resetLimit, more, load } = useBatches(list.length)
+  const { limit, edge, resetLimit, more, load } = useBatches(
+    list.length,
+    'phrases',
+    JSON.stringify(f),
+  )
   function patch(change: Partial<Filters>) {
     props.set({ ...f, ...change })
     resetLimit()
@@ -32,7 +36,7 @@ export function Phrases(props: Props & BrowseProps & { show: (id: number) => voi
           const c = controls(props, w)
           const translated = !display.hidden || visible === w.rank
           return (
-            <article className="panel sentence" key={w.id}>
+            <article data-item={w.rank} className="panel sentence" key={w.id}>
               <div className="between">
                 <span className="situation">{w.topic}</span>
                 <Favorite {...c} />

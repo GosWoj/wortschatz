@@ -24,6 +24,7 @@ import {
   genders,
   types,
   statuses,
+  toggleStatus,
   situations,
   registers,
   type Filters,
@@ -57,7 +58,6 @@ export function Browse({
 }) {
   const sheet = useRef<HTMLDialogElement>(null)
   const [draft, change] = useState(f)
-  const [layout, pick] = useState(d.layout)
   const defaults = phrases ? phraseInitial : initial
   const noun = phrases ? 'phrase' : 'word'
   const title = phrases ? 'Phrases' : 'Words'
@@ -65,7 +65,6 @@ export function Browse({
     ? [
         ['topic', 'Situation', situations],
         ['kind', 'Formality', ['Paired forms', 'Shared wording']],
-        ['status', 'Learning status', statuses],
       ]
     : [
         ['kind', 'Word class', classes],
@@ -73,7 +72,6 @@ export function Browse({
         ['topic', 'Topic', topics],
         ['gender', 'Noun gender', genders],
         ['type', 'Verb type', types],
-        ['status', 'Learning status', statuses],
       ]
   const sorts = phrases
     ? ['Situation', 'English A–Z', 'Learning progress']
@@ -83,7 +81,8 @@ export function Browse({
     () => (phrases ? filterPhrases : filterWords)(draft, p).length,
     [draft, p, phrases],
   )
-  const view = (inside: boolean) => (
+  const activeCount = active.length + Number(!!f.status)
+  const view = () => (
     <div className="switch" role="group" aria-label="Word layout">
       {layouts.map((name) => {
         const Icon = viewIcons[name]
@@ -92,8 +91,8 @@ export function Browse({
             key={name}
             title={name}
             aria-label={name}
-            aria-pressed={(inside ? layout : d.layout) === name}
-            onClick={() => (inside ? pick(name) : d.setLayout(name))}
+            aria-pressed={d.layout === name}
+            onClick={() => d.setLayout(name)}
           >
             <Icon size={16} />
             <span>{name}</span>
@@ -146,19 +145,18 @@ export function Browse({
           )}
         </div>
         <button
-          className={'box filter-open ' + (active.length || f.sort !== sorts[0] ? 'selected' : '')}
-          aria-label="Filters, sorting and layout"
+          className={'box filter-open ' + (activeCount || f.sort !== sorts[0] ? 'selected' : '')}
+          aria-label="Filters and sorting"
           aria-haspopup="dialog"
           onClick={() => {
             change(f)
-            pick(d.layout)
             sheet.current?.showModal()
             sheet.current?.querySelector('.sheet-scroll')?.scrollTo(0, 0)
           }}
         >
           <SlidersHorizontal size={18} />
           <span className="wide">Filters</span>
-          {active.length || ''}
+          {activeCount || ''}
         </button>
         <button
           aria-pressed={f.favorite}
@@ -187,14 +185,14 @@ export function Browse({
       <dialog
         ref={sheet}
         className="filter-sheet"
-        aria-label="Filters and view"
+        aria-label="Filters and sorting"
         onClick={(e) => {
           if (e.target === e.currentTarget) sheet.current?.close()
         }}
       >
         <div className="sheet-body">
           <div className="between">
-            <h2>Filters &amp; view</h2>
+            <h2>Filters</h2>
             <button
               className="icon"
               aria-label="Close filters"
@@ -204,7 +202,28 @@ export function Browse({
             </button>
           </div>
           <div className="sheet-scroll">
-            {!phrases && view(true)}
+            <fieldset className="status-filter">
+              <legend>Show learning statuses</legend>
+              <div>
+                {statuses.map((s) => (
+                  <label key={s}>
+                    <input
+                      type="checkbox"
+                      checked={!draft.status || draft.status.split('|').includes(s)}
+                      onChange={() => change({ ...draft, status: toggleStatus(draft.status, s) })}
+                    />
+                    {s}
+                  </label>
+                ))}
+              </div>
+              <button
+                onClick={() =>
+                  change({ ...draft, status: draft.status === statuses[0] ? '' : statuses[0] })
+                }
+              >
+                {draft.status === statuses[0] ? 'All statuses' : 'Not learned only'}
+              </button>
+            </fieldset>
             <div className="sheet-fields">
               {facets.map(([k, label, options]) => (
                 <Select
@@ -239,7 +258,6 @@ export function Browse({
             <button
               className="primary"
               onClick={() => {
-                if (!phrases) d.setLayout(layout)
                 sheet.current?.close()
                 apply(draft)
               }}
@@ -259,8 +277,17 @@ export function Browse({
               {f[k]} ×
             </button>
           ))}
-          {(active.length > 0 || f.query || f.favorite) && (
-            <button onClick={() => apply(defaults)}>Clear all</button>
+          {f.status && (
+            <button onClick={() => apply({ status: '' })}>
+              {f.status.split('|').join(' + ')} ×
+            </button>
+          )}
+          {(activeCount > 0 ||
+            f.query ||
+            f.favorite ||
+            f.sort !== defaults.sort ||
+            f.register !== defaults.register) && (
+            <button onClick={() => apply(defaults)}>Reset all</button>
           )}
         </div>
         <div className="viewcontrols">
@@ -268,7 +295,7 @@ export function Browse({
             {d.hidden ? <Eye size={17} /> : <EyeOff size={17} />}
             {d.hidden ? 'Show English' : 'Hide English'}
           </button>
-          {!phrases && view(false)}
+          {!phrases && view()}
         </div>
       </div>
       {phrases && (

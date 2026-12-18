@@ -31,6 +31,7 @@ export const blank = {
 export type Entry = typeof blank
 export type Progress = {
   version: 1
+  target?: number
   entries: Record<number, Entry>
   activity: Record<string, number>
 }
@@ -86,6 +87,8 @@ export function parseBackup(raw: string): Progress {
   const object = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v)
   const count = (n: number) => Number.isSafeInteger(n) && n >= 0
   if (p?.version !== 1 || !object(p.entries) || !object(p.activity)) throw Error('Invalid file')
+  if (p.target !== undefined && (!Number.isInteger(p.target) || p.target < 1 || p.target > 1000))
+    throw Error('Invalid target')
   for (const [id, e] of Object.entries<Entry>(p.entries)) {
     if (
       !/^[1-9]\d*$/.test(id) ||
@@ -188,7 +191,7 @@ export function filterWords(f: Filters, p: Progress) {
           .includes(['der', 'die', 'das', 'die (plural)'][genders.indexOf(f.gender)])) &&
       (!f.type ||
         w.verbs.some((v) => normalize(v.kind).split(/\W+/).includes(normalize(f.type)))) &&
-      (!f.status || e.status === f.status) &&
+      (!f.status || f.status.split('|').includes(e.status)) &&
       (!f.favorite || e.favorite) &&
       (!q || index[w.rank - 1].some((t) => t.includes(q)))
     )
@@ -210,7 +213,7 @@ export function filterPhrases(f: Filters, p: Progress) {
     return (
       (!f.topic || f.topic === w.topic) &&
       (!f.kind || (f.kind === 'Shared wording') === !!w.german.shared) &&
-      (!f.status || e.status === f.status) &&
+      (!f.status || f.status.split('|').includes(e.status)) &&
       (!f.favorite || e.favorite) &&
       [w.en, w.de, w.german.formal ?? ''].some((s) => normalize(s).includes(q))
     )
@@ -249,4 +252,25 @@ export function undoReview(
   if (activity[key] > 1) activity[key]--
   else delete activity[key]
   return { ...p, entries, activity }
+}
+
+export function toggleStatus(value: string, status: string) {
+  const selected = value ? value.split('|') : statuses
+  const next = statuses.filter((s) => (s === status ? !selected.includes(s) : selected.includes(s)))
+  return next.length === statuses.length ? '' : next.join('|')
+}
+export function missedItems(p: Progress, latestOnly = false) {
+  return catalogue
+    .filter((w) => {
+      const e = p.entries[w.rank]
+      return (
+        e?.incorrect &&
+        (!latestOnly || (e.interval === intervalDays(e, 0) && e.status === statuses[1]))
+      )
+    })
+    .sort(
+      (a, b) =>
+        p.entries[b.rank].incorrect - p.entries[a.rank].incorrect ||
+        p.entries[b.rank].last - p.entries[a.rank].last,
+    )
 }

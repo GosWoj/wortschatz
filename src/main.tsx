@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   BookOpen,
@@ -13,6 +13,8 @@ import './style.css'
 import './display.css'
 import './appearance.css'
 import './mobile.css'
+import './learning.css'
+import { useFilters } from './remember.ts'
 import { Phrases } from './Phrases.tsx'
 import { Appearance } from './Appearance.tsx'
 import { useDisplay } from './display.ts'
@@ -37,12 +39,17 @@ const routes = ['vocabulary', 'phrases', 'practice', 'daily-review', 'progress']
 const names = ['Words', 'Phrases', 'Practice', 'Review', 'Progress']
 const icons = [BookOpen, MessagesSquare, Layers, CalendarCheck, ChartNoAxesColumn]
 const route = () =>
-  ['#exercises', '#flashcards'].includes(location.hash)
+  ['#exercises', '#flashcards', '#missed'].includes(location.hash)
     ? 2
     : Math.max(0, routes.indexOf(location.hash.slice(1)))
+history.scrollRestoration = 'manual'
 function App() {
   const display = useDisplay()
-  const [page, navigate] = useState(route)
+  const [path, navigate] = useState(location.hash)
+  const page = route()
+  useLayoutEffect(() => {
+    if (page > 1) window.scrollTo(0, 0)
+  }, [page])
   const [warning, warn] = useState('')
   const [locked, lock] = useState(false)
   const [p, set] = useState(() => {
@@ -61,8 +68,8 @@ function App() {
       return false
     }
   })
-  const [filters, filter] = useState(initial)
-  const [phraseFilters, filterPhrase] = useState(phraseInitial)
+  const [filters, filter] = useFilters('wort-word-filters', initial)
+  const [phraseFilters, filterPhrase] = useFilters('wort-phrase-filters', phraseInitial)
   const [subset, scope] = useState<Selection | null>(null)
   function practice(s: Selection | null) {
     scope(s)
@@ -82,9 +89,8 @@ function App() {
   useEffect(() => {
     window.speechSynthesis?.getVoices()
     function change() {
-      navigate(route())
+      navigate(location.hash)
       tick(Date.now())
-      scrollTo(0, 0)
       if (route() !== 2) scope(null)
     }
     function sync(e: StorageEvent) {
@@ -209,13 +215,21 @@ function App() {
         ) : page === 4 ? (
           <Dashboard
             {...props}
-            update={(next) => update(next, true)}
+            restoreProgress={(next) => {
+              update(next, true)
+              try {
+                localStorage.removeItem('wort-session-review')
+                localStorage.removeItem('wort-session-practice')
+              } catch {
+                /* Storage error is reported by update. */
+              }
+            }}
             due={due.length}
             show={show}
           />
         ) : (
           <Study
-            key={page}
+            key={path}
             {...props}
             daily={page === 3}
             due={due}

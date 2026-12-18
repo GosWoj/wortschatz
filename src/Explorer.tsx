@@ -13,7 +13,11 @@ export function Explorer(props: Props & BrowseProps) {
   const [open, expand] = useState(0)
 
   const list = useMemo(() => filterWords(f, p), [f, p])
-  const { limit, edge, resetLimit, more, load } = useBatches(list.length)
+  const { limit, edge, resetLimit, more, load } = useBatches(
+    list.length,
+    'words',
+    JSON.stringify(f),
+  )
   function patch(change: Partial<Filters>) {
     set({ ...f, ...change })
     reveal(null)
@@ -48,7 +52,7 @@ export function Explorer(props: Props & BrowseProps) {
           const flip = () => expand(visible ? 0 : w.rank)
           const parts = w.kind.split(' / ').filter((k) => classes.includes(k))
           return (
-            <article key={w.rank}>
+            <article data-item={w.rank} key={w.rank}>
               <div
                 className={'row item ' + (visible ? 'expanded' : '')}
                 onClick={(event) => {

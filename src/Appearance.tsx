@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Palette, X, Check, PanelRight, Rows2 } from 'lucide-react'
-import { details, palettes, type Display } from './display.ts'
+import { details, palettes, layouts, type Display } from './display.ts'
 import type { Word, Entry } from './model.ts'
 import { Details, Sound } from './shared.tsx'
 
@@ -53,6 +53,14 @@ export function Appearance({ display: d }: { display: Display }) {
                 </span>
                 {name}
                 {name === d.palette && <Check size={16} />}
+              </button>
+            ))}
+          </div>
+          <h3>Word layout</h3>
+          <div className="switch layout-setting">
+            {layouts.map((name) => (
+              <button key={name} aria-pressed={name === d.layout} onClick={() => d.setLayout(name)}>
+                {name}
               </button>
             ))}
           </div>

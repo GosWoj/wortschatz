@@ -38,13 +38,20 @@ Choose **Cards** for larger German words, **List** for a table or **Compact** fo
 - **Review** takes due words and phrases in due-date order and uses German-to-English recall. When nothing is due, it shows the next review time if scheduled and offers new words.
 - Pronunciation requires an available German system voice. Install one in the operating system if needed. The browser may use an online voice.
 
+## Continuing a session
+
+- Practice and Review each save one unfinished session in this browser. Use **Pause** or leave the page, then choose **Resume** to return to the same question. A graded answer stays graded. **Discard** removes the session without deleting completed reviews.
+- Words and Phrases remember their filters, search and place in the list independently. **Reset all** clears that collection’s filters and search. Select **Not learned only** to hide both Learning and Mastered. Change the word layout in Appearance.
+- **Progress → Edit goal** changes the default of 20 answers a day. Each graded answer and flashcard rating counts, including retries. Undo reverses the count. The day changes at local midnight.
+- After an exercise, retry the same missed questions immediately. Review allows early flashcard practice for items missed on their latest attempt. Scheduled reviews still follow the intervals below. **Frequently missed** in Practice orders words and phrases by total misses, with recent attempts first.
+
 ## Scheduling and storage
 
 All modes share one record per word or phrase. Informal and formal versions share a schedule. Again counts as a miss and schedules a retry in 10 minutes. Hard counts as correct and uses 60% of the previous interval with a 12-hour minimum. Good doubles it with a one-day minimum. Easy triples it with a four-day minimum. Intervals cap at 365 days. Exercises record Good or Again when graded.
 
 Intervals of 21 days or longer count as mastered. A manual change to Learning schedules immediate review. Mastered schedules 30 days. Not learned clears the schedule. Manual changes preserve review history. Studied counts ranks with a review or an active status. Accuracy counts correct answers across all reviews. A word with multiple classes contributes to each relevant class. Daily counts use local dates.
 
-The browser stores theme, practice mode and progress in localStorage. Different devices, browsers and origins have separate storage. Use **Progress → Export JSON** before moving to another browser or clearing site data. **Import JSON** validates the backup and asks before replacing progress, favorites and activity. Theme stays local. Avoid simultaneous edits in separate tabs.
+The browser stores theme, practice mode and progress in localStorage. Different devices, browsers and origins have separate storage. Use **Progress → Export JSON** before moving to another browser or clearing site data. **Import JSON** validates the backup and asks before replacing progress, favorites and activity. The backup includes the goal. Theme, filters, list positions and paused sessions stay local. Importing replaces progress and clears paused sessions. Avoid simultaneous edits in separate tabs.
 
 ## Update phrases
 

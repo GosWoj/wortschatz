@@ -1,0 +1,244 @@
+.phrase-grid {
+  align-items: stretch;
+}
+.phrase-grid .sentence {
+  display: flex;
+  flex-direction: column;
+}
+.sentence .phrase-bottom {
+  margin-top: auto;
+}
+.layout-setting button {
+  flex: 1;
+  justify-content: center;
+  min-height: 44px;
+}
+.status-filter {
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.status-filter legend {
+  font-weight: 620;
+  padding: 0;
+}
+.status-filter div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+}
+.status-filter label {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  gap: 6px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.status-filter input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+  margin: 0;
+}
+.status-filter button {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .status-filter div {
+    gap: 0 9px;
+  }
+  .status-filter label {
+    font-size: 12px;
+  }
+  .status-filter input {
+    width: 15px;
+    height: 15px;
+  }
+  .sheet-fields label:nth-child(odd):last-child {
+    grid-column: auto;
+  }
+  .appearance .layout-setting button {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+.app {
+  --right: #126442;
+  --right-bg: #e2f5e9;
+  --wrong: #831d29;
+  --wrong-bg: #fce6e6;
+}
+.app.dark {
+  --right: #a1efbd;
+  --right-bg: #123e2d;
+  --wrong: #ffc6ca;
+  --wrong-bg: #651e2a;
+}
+.goal,
+.resume {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+.goal strong,
+.resume,
+.feedback strong,
+.scoreline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.goal strong svg {
+  color: var(--green);
+}
+.goal progress {
+  display: block;
+  margin: 10px 0 0;
+}
+.goal .between,
+.resume {
+  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.goal form {
+  justify-content: flex-start;
+  padding-top: 12px;
+}
+.goal input {
+  width: 95px;
+  margin-left: 6px;
+}
+.goal button,
+.resume button,
+.back,
+.missed-toggle {
+  min-height: 44px;
+}
+.goal small {
+  font-size: 13px;
+}
+.resume > div {
+  flex: 1 1 200px;
+}
+.resume button:last-child:not(.box) {
+  color: var(--muted);
+}
+.back {
+  margin: 14px auto 0;
+}
+.missed-toggle {
+  width: 100%;
+  margin-bottom: 14px;
+}
+.miss-list {
+  padding: 0;
+  max-height: 240px;
+  overflow: auto;
+}
+.miss-list li,
+.missed-answer {
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--stroke);
+}
+.miss-list small {
+  white-space: nowrap;
+}
+.missed-answer span {
+  text-align: right;
+  color: var(--right);
+  font-weight: 600;
+}
+.feedback > div,
+.scoreline span {
+  padding: 12px 16px;
+  border-radius: 12px;
+}
+.feedback > div {
+  text-align: left;
+  margin: 8px 0;
+  border-left: 4px solid currentColor;
+}
+.feedback strong {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.feedback > div > div {
+  font-size: 19px;
+  font-weight: 600;
+}
+.feedback .compare {
+  background: var(--soft);
+  color: var(--text);
+}
+.feedback .correct,
+.scoreline .correct {
+  background: var(--right-bg);
+  color: var(--right);
+}
+.feedback .incorrect,
+.scoreline .incorrect {
+  background: var(--wrong-bg);
+  color: var(--wrong);
+}
+.feedback .sound {
+  color: inherit;
+  background: var(--card);
+}
+.results .primary {
+  margin: 16px auto;
+}
+.scoreline span {
+  flex: 1;
+  font-weight: 650;
+}
+@media (max-width: 760px) {
+  .goal,
+  .resume {
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .goal .between {
+    font-size: 13px;
+  }
+  .resume > div {
+    flex-basis: 100%;
+  }
+  .goal form label {
+    display: flex;
+    align-items: center;
+  }
+  .goal form input {
+    width: 82px;
+  }
+  .feedback > div {
+    padding: 10px;
+  }
+  .feedback > div > div {
+    font-size: 17px;
+  }
+  .study .scoreline span {
+    padding: 10px;
+  }
+}
+@media (min-width: 761px) {
+  .app header {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+  }
+  main :focus-visible {
+    scroll-margin-top: 115px;
+  }
+}
+.resume small {
+  line-height: 1.55;
+}
+.results .missed-answer b small {
+  font-weight: 500;
+}

@@ -189,3 +189,64 @@ test('preview agrees with schedule and undo restores only the rated entry and ac
     assert.equal(undoReview(other, 1001, undefined, now - 1), other)
   }
 })
+
+import { toggleStatus, missedItems } from '../src/model.ts'
+import { encodeSession, decodeSession } from '../src/session.ts'
+
+test('filter away both studied statuses across words and phrases', () => {
+  const status = toggleStatus(toggleStatus('', 'Mastered'), 'Learning')
+  assert.equal(status, 'Not learned')
+  const p = review(review(empty, 1, 2), 1001, 2)
+  p.entries[2] = mark(blank, 'Mastered')
+  p.entries[1002] = mark(blank, 'Mastered')
+  assert.equal(filterWords({ ...initial, status }, p).length, 998)
+  assert.equal(filterPhrases({ ...phraseInitial, status }, p).length, 98)
+  assert.equal(filterWords(initial, p).length, 1000)
+})
+test('3 out of 5 shows two misses immediately and schedules both ten minutes later', () => {
+  const t = Date.now()
+  let p = empty
+  for (const id of [1, 2, 3, 4, 1001]) p = review(p, id, id <= 3 ? 2 : 0, t)
+  assert.deepEqual(
+    missedItems(p, true).map((x) => x.rank),
+    [4, 1001],
+  )
+  assert.equal(Object.values(p.entries).filter((e) => e.next <= t).length, 0)
+  assert.equal(Object.values(p.entries).filter((e) => e.next <= t + 600000).length, 2)
+  p = review(p, 1001, 0, t + 1000)
+  assert.equal(missedItems(p)[0].rank, 1001)
+  p = review(p, 1001, 2, t + 2000)
+  assert.deepEqual(
+    missedItems(p, true).map((x) => x.rank),
+    [4],
+  )
+})
+test('targets count retries and respect undo, imports and local midnight', () => {
+  const t = +new Date(2026, 11, 18, 23, 59, 59)
+  const p = review(review({ ...empty, target: 12 }, 2, 0, t), 2, 2, t + 1)
+  assert.equal(p.activity[dateKey(t)], 2)
+  const next = review(p, 1001, 1, t + 2000)
+  assert.equal(next.activity[dateKey(t + 2000)], 1)
+  assert.deepEqual(undoReview(next, 1001, undefined, t + 2000), p)
+  assert.deepEqual(parseBackup(JSON.stringify(next)), next)
+  assert.throws(() => parseBackup(JSON.stringify({ ...next, target: 0 })))
+})
+test('resuming a graded card preserves its answer, order, errors and score', () => {
+  const run = [questions(words[1], decks[0])[0], phraseCards(phrases[0], decks[0], 'Both')[0]]
+  const state = {
+    run,
+    index: 1,
+    answer: 'test',
+    shown: true,
+    score: 1,
+    undo: null,
+    quiz: true,
+    sentences: false,
+    mode: decks[0],
+    errors: [1],
+  }
+  const raw = encodeSession(state)
+  assert.deepEqual(decodeSession(raw), state)
+  assert.equal(decodeSession('{'), null)
+  assert.equal(decodeSession(encodeSession({ ...state, index: 2 })), null)
+})

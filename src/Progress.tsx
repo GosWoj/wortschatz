@@ -1,6 +1,7 @@
+import { Goal } from './Goal.tsx'
 import { useState } from 'react'
 import {
-  catalogue,
+  missedItems,
   phrases,
   words,
   levels,
@@ -15,7 +16,8 @@ export function Dashboard({
   update,
   due,
   show,
-}: { due: number; show: (rank: number) => void } & Props) {
+  restoreProgress,
+}: { due: number; show: (rank: number) => void; restoreProgress: Props['update'] } & Props) {
   const [msg, message] = useState('')
   const entries = Object.values(p.entries)
   const studied = words.filter((w) => {
@@ -24,10 +26,7 @@ export function Dashboard({
   })
   const total = entries.reduce((a, e) => a + e.reviews, 0)
   const correct = entries.reduce((a, e) => a + e.correct, 0)
-  const missed = catalogue
-    .filter((w) => p.entries[w.rank]?.incorrect)
-    .sort((a, b) => p.entries[b.rank].incorrect - p.entries[a.rank].incorrect)
-    .slice(0, 10)
+  const missed = missedItems(p).slice(0, 10)
   function download() {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([JSON.stringify(p)], { type: 'application/json' }))
@@ -39,7 +38,7 @@ export function Dashboard({
     try {
       const imported = parseBackup(await file.text())
       if (confirm('Replace all progress and favorites on this device with this backup?')) {
-        update(imported)
+        restoreProgress(imported)
         message('Backup imported.')
       }
     } catch {
@@ -51,6 +50,7 @@ export function Dashboard({
       <div className="heading">
         <h1>Progress</h1>
       </div>
+      <Goal p={p} change={(target) => update({ ...p, target })} />
       <div className="stats">
         {Object.entries({
           'Words studied': studied.length,
@@ -109,6 +109,11 @@ export function Dashboard({
         </div>
         <div className="panel block">
           <h3>Frequently missed</h3>
+          {missed.length > 0 && (
+            <a className="box" href="#missed">
+              Practice missed items
+            </a>
+          )}
           {missed.length
             ? missed.map((w) => (
                 <button key={w.rank} className="between" onClick={() => show(w.rank)}>

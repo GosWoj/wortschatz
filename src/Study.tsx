@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import { Undo2, CalendarCheck } from 'lucide-react'
 import {
   classes,
@@ -13,7 +13,7 @@ import {
   intervalDays,
   delayLabel,
   undoReview,
-  type Entry,
+  missedItems,
   type Item,
 } from './model.ts'
 import {
@@ -28,6 +28,10 @@ import {
   type Card,
 } from './practice.ts'
 import { Sound, Select, Favorite, controls, type Props } from './shared.tsx'
+
+import { Goal } from './Goal.tsx'
+import { Feedback } from './Feedback.tsx'
+import { encodeSession, readSession, sessionKey, type Undo } from './session.ts'
 
 export type Selection = { phrases: boolean; items: Item[]; register?: string; newOnly?: boolean }
 type StudyProps = Props & {
@@ -73,7 +77,90 @@ export function Study(props: StudyProps) {
     [answer, type] = useState(''),
     [shown, reveal] = useState(false),
     [score, points] = useState(0)
-  const [undo, remember] = useState<{ id: number; previous?: Entry; when: number } | null>(null)
+  const [undo, remember] = useState<Undo | null>(null)
+  const [paused, pause] = useState(() => readSession(daily))
+  const [errors, miss] = useState<number[]>([])
+  const [saveError, report] = useState(false)
+  const [focusMissed, focus] = useState(location.hash === '#missed')
+  const missed = useMemo(() => missedItems(p), [p])
+  const recent = useMemo(() => missedItems(p, true), [p])
+  const key = sessionKey(daily)
+  useLayoutEffect(() => {
+    if (!run) return
+    try {
+      if (index === run.length) {
+        localStorage.removeItem(key)
+        pause(null)
+      } else
+        localStorage.setItem(
+          key,
+          encodeSession({ run, index, answer, shown, score, undo, quiz, sentences, mode, errors }),
+        )
+    } catch {
+      report(true)
+    }
+  }, [run, index, answer, shown, score, undo, quiz, sentences, mode, errors, key])
+  function resume() {
+    if (!paused) return
+    setQuiz(paused.quiz)
+    collection(paused.sentences)
+    choose(paused.mode)
+    start(paused.run)
+    move(paused.index)
+    type(paused.answer)
+    reveal(paused.shown)
+    points(paused.score)
+    miss(paused.errors)
+    remember(paused.undo)
+    pause(null)
+    window.scrollTo(0, 0)
+  }
+  function stop() {
+    pause(readSession(daily))
+    reset()
+    window.scrollTo(0, 0)
+  }
+  function discard() {
+    try {
+      localStorage.removeItem(key)
+    } catch {
+      report(true)
+    }
+    pause(null)
+  }
+  function replaceSession() {
+    if (
+      paused &&
+      !window.confirm(
+        'Start a new session and discard the paused one? Completed answers will still count.',
+      )
+    )
+      return false
+    discard()
+    return true
+  }
+  function practiceMisses(items: Item[]) {
+    if (!replaceSession()) return
+    reset()
+    setQuiz(false)
+    collection(false)
+    choose(decks[0])
+    start(
+      items
+        .slice(0, size)
+        .map((w) =>
+          'german' in w ? phraseCards(w, decks[0], 'Both')[0] : questions(w, decks[0])[0],
+        ),
+    )
+    window.scrollTo(0, 0)
+  }
+  function retry() {
+    if (!run) return
+    const cards = errors.map((i) => run[i])
+    reset()
+    start(cards.map((c) => ({ ...c, choices: shuffle(c.choices) })))
+    window.scrollTo(0, 0)
+  }
   const groups = useMemo(
     () =>
       source
@@ -94,6 +181,7 @@ export function Study(props: StudyProps) {
   const converting = quiz && sentences
   const correct = card && (converting ? matchesExample(answer, card.answer) : accepts(card, answer))
   function reset() {
+    miss([])
     type('')
     reveal(false)
     remember(null)
@@ -102,6 +190,7 @@ export function Study(props: StudyProps) {
     start(null)
   }
   function begin() {
+    if (!replaceSession()) return
     try {
       localStorage.setItem('wort-size', String(size))
       if (!daily) localStorage.setItem(pref, mode)
@@ -125,6 +214,7 @@ export function Study(props: StudyProps) {
       const ok = accepts(card, value)
       update(review(p, card.w.rank, ok ? 2 : 0))
       if (ok) points(score + 1)
+      else miss([...errors, index])
     }
   }
   function advance(n: number) {
@@ -133,6 +223,7 @@ export function Study(props: StudyProps) {
       const when = Date.now(),
         id = card.w.rank
       if (!quiz) remember({ id, previous: p.entries[id], when })
+      if (n === 0) miss([...errors, index])
       if (converting && n > 0) points(score + 1)
       update(review(p, id, n, when))
     }
@@ -144,6 +235,7 @@ export function Study(props: StudyProps) {
   function restore() {
     if (!undo) return
     update(undoReview(p, undo.id, undo.previous, undo.when))
+    miss(errors.filter((i) => i !== index - 1))
     move(index - 1)
     remember(null)
     type('')
@@ -177,22 +269,58 @@ export function Study(props: StudyProps) {
       <Undo2 size={16} /> Undo rating
     </button>
   )
-  const count = Math.min(size, groups.length)
+  const targeted = !daily && focusMissed && missed.length > 0
+  const total = targeted ? missed.length : groups.length
+  const count = Math.min(size, total)
   const title = daily ? 'Daily review' : 'Practice'
   return (
     <div className="study">
       <div className="heading">
         <h1>{title}</h1>
-        {run && (
-          <button className="box" onClick={reset}>
-            End session
+        {card && (
+          <button className="box" onClick={stop}>
+            Pause
           </button>
         )}
       </div>
+      {saveError && <p role="alert">Browser storage unavailable. Session recovery may not work.</p>}
+      {(!run || !card) && <Goal p={p} />}
+      {!run && paused && (
+        <div className="panel resume">
+          <div>
+            <strong>Paused {paused.quiz ? 'exercise' : daily ? 'review' : 'flashcards'}</strong>
+            <small>
+              {paused.mode} · {paused.index + 1} of {paused.run.length}
+            </small>
+          </div>
+          <button className="primary" onClick={resume}>
+            Resume
+          </button>
+          <button onClick={discard}>Discard</button>
+        </div>
+      )}
+      {!run && daily && recent.length > 0 && (
+        <div className="panel resume">
+          <div>
+            <strong>{recent.length} missed on the last attempt</strong>
+            <small>
+              {recent
+                .slice(0, 3)
+                .map((w) => w.de)
+                .join(' · ')}
+              {recent.length > 3 ? ' …' : ''}
+            </small>
+            <small>Retry as flashcards now or wait for the scheduled review.</small>
+          </div>
+          <button className="box" onClick={() => practiceMisses(recent)}>
+            Retry now
+          </button>
+        </div>
+      )}
       {!run && daily && !due.length ? (
         <div className="panel block center caught">
           <CalendarCheck size={36} />
-          <h2>Nothing due right now</h2>
+          <h2>No scheduled reviews due</h2>
           <p>
             {next
               ? 'Next review · ' +
@@ -210,86 +338,122 @@ export function Study(props: StudyProps) {
         <div className="panel block setup">
           {!daily && (
             <>
-              <div className="switch" role="group" aria-label="Practice type">
-                {['Flashcards', 'Exercises'].map((s, i) => (
-                  <button
-                    key={s}
-                    aria-pressed={quiz === !!i}
-                    onClick={() => {
-                      setQuiz(!!i)
-                      choose('')
-                    }}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-              <div className="fields">
-                <Select
-                  label="Collection"
-                  options={['Words', 'Phrases']}
-                  value={sentences ? 'Phrases' : 'Words'}
-                  change={(s) => {
-                    collection(s === 'Phrases')
-                    choose('')
-                  }}
-                  all={false}
-                />
-                <Select
-                  label={quiz ? 'Exercise' : 'Practice mode'}
-                  options={modes}
-                  value={mode}
-                  change={choose}
-                  all={false}
-                />
-              </div>
-              {subset && (
-                <p>
-                  {subset.newOnly
-                    ? 'Unstudied words'
-                    : subset.items.length +
-                      ' selected ' +
-                      (sentences ? 'phrase' : 'word') +
-                      (subset.items.length === 1 ? '' : 's')}{' '}
-                  · <button onClick={() => filter(false)}>Use full collection</button>
-                </p>
+              {missed.length > 0 && (
+                <button
+                  className={'box missed-toggle ' + (focusMissed ? 'selected' : '')}
+                  aria-pressed={focusMissed}
+                  onClick={() => focus(!focusMissed)}
+                >
+                  {focusMissed ? 'Back to all practice' : 'Frequently missed · ' + missed.length}
+                </button>
               )}
-              <div className="fields">
-                {sentences ? (
-                  <>
+              {focusMissed && missed.length > 0 ? (
+                <>
+                  <h3>Frequently missed</h3>
+                  <p>German to English · Words and phrases with the most misses first.</p>
+                  <ol className="miss-list">
+                    {missed.slice(0, size).map((w) => (
+                      <li key={w.rank}>
+                        <span lang="de">{w.de}</span>
+                        <small>{p.entries[w.rank].incorrect} missed</small>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <>
+                  <div className="switch" role="group" aria-label="Practice type">
+                    {['Flashcards', 'Exercises'].map((s, i) => (
+                      <button
+                        key={s}
+                        aria-pressed={quiz === !!i}
+                        onClick={() => {
+                          setQuiz(!!i)
+                          choose('')
+                        }}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="fields">
                     <Select
-                      label="Situation"
-                      options={situations}
-                      value={topic}
-                      change={setTopic}
+                      label="Collection"
+                      options={['Words', 'Phrases']}
+                      value={sentences ? 'Phrases' : 'Words'}
+                      change={(s) => {
+                        collection(s === 'Phrases')
+                        choose('')
+                      }}
+                      all={false}
                     />
-                    {!quiz && (
-                      <Select
-                        label="German forms"
-                        all={false}
-                        options={registers}
-                        value={register}
-                        change={setRegister}
-                      />
+                    <Select
+                      label={quiz ? 'Exercise' : 'Practice mode'}
+                      options={modes}
+                      value={mode}
+                      change={choose}
+                      all={false}
+                    />
+                  </div>
+                  {subset && (
+                    <p>
+                      {subset.newOnly
+                        ? 'Unstudied words'
+                        : subset.items.length +
+                          ' selected ' +
+                          (sentences ? 'phrase' : 'word') +
+                          (subset.items.length === 1 ? '' : 's')}{' '}
+                      · <button onClick={() => filter(false)}>Use full collection</button>
+                    </p>
+                  )}
+                  <div className="fields">
+                    {sentences ? (
+                      <>
+                        <Select
+                          label="Situation"
+                          options={situations}
+                          value={topic}
+                          change={setTopic}
+                        />
+                        {!quiz && (
+                          <Select
+                            label="German forms"
+                            all={false}
+                            options={registers}
+                            value={register}
+                            change={setRegister}
+                          />
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <Select
+                          label="Word class"
+                          value={kind}
+                          options={classes}
+                          change={category}
+                        />
+                        <Select
+                          label="CEFR level"
+                          value={level}
+                          options={levels}
+                          change={levelSet}
+                        />
+                      </>
                     )}
-                  </>
-                ) : (
-                  <>
-                    <Select label="Word class" value={kind} options={classes} change={category} />
-                    <Select label="CEFR level" value={level} options={levels} change={levelSet} />
-                  </>
-                )}
-              </div>
-              {converting && (
-                <p>
-                  Rewrite the sentence using {mode === conversions[0] ? 'Sie' : 'du'}. Only phrases
-                  with two distinct forms appear.
-                </p>
+                  </div>
+                  {converting && (
+                    <p>
+                      Rewrite the sentence using {mode === conversions[0] ? 'Sie' : 'du'}. Only
+                      phrases with two distinct forms appear.
+                    </p>
+                  )}
+                </>
               )}
             </>
           )}
           {daily && <p>{due.length} due · Oldest reviews first</p>}
-          {groups.length > 0 ? (
+          {total > 0 ? (
             <>
               <h3>Session length</h3>
               <div className="switch sizes" role="group" aria-label="Session length">
@@ -300,12 +464,18 @@ export function Study(props: StudyProps) {
                 ))}
               </div>
               <p>
-                {count} of {groups.length}{' '}
-                {(daily ? 'due item' : sentences ? 'eligible phrase' : 'eligible word') +
-                  (groups.length === 1 ? '' : 's')}
+                {count} of {total}{' '}
+                {(targeted
+                  ? 'missed item'
+                  : daily
+                    ? 'due item'
+                    : sentences
+                      ? 'eligible phrase'
+                      : 'eligible word') + (total === 1 ? '' : 's')}
               </p>
-              <button className="primary" onClick={begin}>
-                Start {quiz ? 'exercise' : daily ? 'review' : 'practice'}
+              <button className="primary" onClick={targeted ? () => practiceMisses(missed) : begin}>
+                Start{' '}
+                {targeted ? 'missed practice' : quiz ? 'exercise' : daily ? 'review' : 'practice'}
               </button>
             </>
           ) : (
@@ -316,8 +486,29 @@ export function Study(props: StudyProps) {
         <div className="panel block center">
           <h2>Session complete</h2>
           <p>{quiz ? score + ' of ' + run.length + ' correct' : run.length + ' reviewed'}</p>
+          {errors.length > 0 && (
+            <div className="results">
+              <div className="scoreline">
+                <span className="correct">{run.length - errors.length} correct</span>
+                <span className="incorrect">{errors.length} missed</span>
+              </div>
+              {errors.map((i) => (
+                <div key={i} className="missed-answer">
+                  <b>
+                    {run[i].prompt !== run[i].w.de && <small>{run[i].w.de}</small>}
+                    {run[i].prompt}
+                  </b>
+                  <span>{run[i].answer}</span>
+                </div>
+              ))}
+              <button className="primary" onClick={retry}>
+                Retry {errors.length} missed
+              </button>
+              <small>Missed items are scheduled for review 10 minutes after each attempt.</small>
+            </div>
+          )}
           {undoButton}
-          <button className="primary" onClick={reset}>
+          <button className="box back" onClick={reset}>
             Back to {title.toLowerCase()}
           </button>
         </div>
@@ -376,11 +567,18 @@ export function Study(props: StudyProps) {
               )
             ) : (
               <div aria-live="polite">
-                {quiz && <strong>{correct ? 'Correct!' : 'You answered “' + answer + '”'}</strong>}
-                {converting && !correct && <p>Compare your wording with this example.</p>}
-                <h3>
-                  {card.answer} <Sound value={card.speak} />
-                </h3>
+                {quiz ? (
+                  <Feedback
+                    card={card}
+                    answer={answer}
+                    correct={!!correct}
+                    compare={converting && !correct}
+                  />
+                ) : (
+                  <h3>
+                    {card.answer} <Sound value={card.speak} />
+                  </h3>
+                )}
                 <p>{card.explain}</p>
                 {!quiz && 'phrase' in card.w && card.w.phrase && (
                   <p>
