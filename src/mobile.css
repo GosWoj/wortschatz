@@ -592,3 +592,17 @@
     max-width: 54%;
   }
 }
+
+.app .back-to-top {
+  position: fixed;
+  z-index: 4;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(var(--nav, 8px) + 16px);
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  box-shadow:
+    0 2px 8px #0003,
+    0 0 0 2px var(--card);
+}

@@ -28,11 +28,45 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('article[data-item]')).toHaveCount(25)
 })
 
+for (const collection of ['Words', 'Phrases']) {
+  test(
+    collection + ' keeps the same Back to top tap target through automatic loading',
+    async ({ page }) => {
+      if (collection === 'Phrases') await navigate(page, collection)
+      const top = button(page, 'Back to top')
+      const rows = page.locator('article[data-item]')
+      await expect(top).toBeHidden()
+      const bottom = () =>
+        page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+      await bottom()
+      await expect(rows).toHaveCount(50)
+      await expect(top).toBeInViewport({ ratio: 1 })
+      const point = await top.evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      })
+      if (test.info().project.use.hasTouch) {
+        const nav = await page.getByRole('navigation').boundingBox()
+        expect(point.y + 24).toBeLessThan(nav!.y)
+      }
+      await bottom()
+      await expect(rows).toHaveCount(75)
+      await expect(button(page, 'Load 25 more')).toHaveCount(1)
+      // Use the original coordinates. Locator.tap() would follow a moving button.
+      if (test.info().project.use.hasTouch) await page.touchscreen.tap(point.x, point.y)
+      else await page.mouse.click(point.x, point.y)
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+      await expect(top).toBeHidden()
+      await expect(page.getByRole('heading', { name: collection, exact: true })).toBeFocused()
+      await expect(rows).toHaveCount(75)
+    },
+  )
+}
+
 test('scrolling to the bottom adds 25 words and back to top restores the search bar', async ({
   page,
 }) => {
-  // A tap on the footer while more items remain scrolls the loader into view
-  // and moves the tap target again. Exercise a full batch and a final partial batch.
+  // Exercise a full batch and a final partial batch.
   const search = page.getByLabel('Search words')
   await search.fill('the')
   await search.blur()

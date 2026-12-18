@@ -147,7 +147,6 @@ export function Explorer(props: Props & BrowseProps) {
               Load {more} more
             </button>
           )}
-          <button onClick={() => window.scrollTo(0, 0)}>Back to top</button>
         </div>
       )}
     </>

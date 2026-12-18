@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useMemo } from 'react'
 import {
   AlignJustify,
+  ArrowUp,
   ArrowUpDown,
   ChevronDown,
   Eye,
@@ -56,6 +57,8 @@ export function Browse({
   hide: () => void
   phrases?: boolean
 }) {
+  const heading = useRef<HTMLHeadingElement>(null)
+  const [showTop, setShowTop] = useState(false)
   const sheet = useRef<HTMLDialogElement>(null)
   const [draft, change] = useState(f)
   const defaults = phrases ? phraseInitial : initial
@@ -108,14 +111,21 @@ export function Browse({
   useEffect(() => {
     let last = window.scrollY
     const app = document.querySelector('.app')!
+    function updateTopButton() {
+      setShowTop(window.scrollY >= 2 * window.innerHeight)
+    }
     function scroll() {
+      updateTopButton()
       const y = Math.max(0, window.scrollY)
       if (Math.abs(y - last) < 9 && y > 65) return
       app.classList.toggle('scrolled', y > 65 && y > last)
       last = y
     }
+    updateTopButton()
+    window.addEventListener('resize', updateTopButton)
     window.addEventListener('scroll', scroll, { passive: true })
     return () => {
+      window.removeEventListener('resize', updateTopButton)
       window.removeEventListener('scroll', scroll)
       app.classList.remove('scrolled')
     }
@@ -123,12 +133,27 @@ export function Browse({
   return (
     <>
       <div className="heading browse-heading">
-        <h1>{title}</h1>
+        <h1 ref={heading} tabIndex={-1}>
+          {title}
+        </h1>
         <button className="primary" disabled={!count} onClick={practice}>
           <Layers size={18} />
           Practice<span className="wide"> {noun}s</span>
         </button>
       </div>
+      {showTop && (
+        <button
+          className="primary back-to-top"
+          aria-label="Back to top"
+          title="Back to top"
+          onClick={() => {
+            window.scrollTo(0, 0)
+            heading.current?.focus({ preventScroll: true })
+          }}
+        >
+          <ArrowUp size={23} aria-hidden="true" />
+        </button>
+      )}
       <div className="toolbar browse-bar">
         <div className="search">
           <Search size={20} />
