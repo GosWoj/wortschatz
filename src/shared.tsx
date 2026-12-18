@@ -3,11 +3,11 @@ import { Volume2, Star, ChevronDown } from 'lucide-react'
 import { blank, statuses, mark, type Item, type Word, type Progress, type Entry } from './model.ts'
 import { persons, tenses } from './practice.ts'
 export type Props = { p: Progress; update: (p: Progress) => void }
-export function Sound({ value }: { value: string }) {
+export function Sound({ value, lang = 'de' }: { value: string; lang?: 'de' | 'en' }) {
   const [warning, set] = useState(false)
   function play() {
     const engine = window.speechSynthesis
-    const voice = engine?.getVoices().find((v) => /^de[-_]/i.test(v.lang) || v.lang === 'de')
+    const voice = engine?.getVoices().find((v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang)
     if (!voice) return set(true)
     set(false)
     engine.cancel()
@@ -27,7 +27,7 @@ export function Sound({ value }: { value: string }) {
       </button>
       {warning && (
         <button role="alert" className="notice" onClick={() => set(false)}>
-          German audio unavailable. Check your device’s German voices. ×
+          {lang === 'de' ? 'German' : 'English'} audio unavailable. Check your device’s voices. ×
         </button>
       )}
     </>

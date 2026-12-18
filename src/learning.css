@@ -242,3 +242,23 @@
 .results .missed-answer b small {
   font-weight: 500;
 }
+
+.replace-session {
+  width: min(420px, 92vw);
+  padding: 24px;
+  border-radius: 20px;
+}
+.replace-session h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.replace-session p {
+  line-height: 1.5;
+  margin: 12px 0 22px;
+}
+.replace-session > div {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}

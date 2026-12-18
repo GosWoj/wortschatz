@@ -7,11 +7,13 @@ export function Feedback({
   answer,
   correct,
   compare,
+  english,
 }: {
   card: Card
   answer: string
   correct: boolean
   compare: boolean
+  english: boolean
 }) {
   return (
     <div className="feedback">
@@ -30,13 +32,11 @@ export function Feedback({
           {correct ? 'Correct!' : compare ? 'Example answer' : 'Correct answer'}
         </strong>
         <div>
-          {card.answer} <Sound value={card.speak} />
+          {card.solution ?? card.answer}{' '}
+          <Sound value={english ? card.answer : card.speak} lang={english ? 'en' : 'de'} />
         </div>
       </div>
       {compare && <p>Does your wording have the same meaning and level of formality?</p>}
-      {!correct && !compare && (
-        <small>Retry at the end of this session or review in 10 minutes.</small>
-      )}
     </div>
   )
 }

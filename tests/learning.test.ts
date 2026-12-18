@@ -250,3 +250,44 @@ test('resuming a graded card preserves its answer, order, errors and score', () 
   assert.equal(decodeSession('{'), null)
   assert.equal(decodeSession(encodeSession({ ...state, index: 2 })), null)
 })
+
+test('article feedback reads the complete noun and reverse drills require its article', () => {
+  const fall = words.find((w) => w.de === 'der Fall')!
+  const article = questions(fall, quizzes[0])[0]
+  assert.ok(accepts(article, 'der'))
+  assert.equal(article.solution, 'der Fall')
+  assert.equal(article.speak, article.solution)
+  assert.ok(!article.explain.includes('der Fall'))
+  const reverse = questions(fall, 'Plural → Singular')[0]
+  assert.match(reverse.prompt, /^die Fälle · /)
+  assert.ok(accepts(reverse, 'der Fall'))
+  assert.ok(!accepts(reverse, 'Fall') && !accepts(reverse, 'das Fall'))
+  assert.ok(questions(fall, quizzes[0]).some((c) => c.prompt === reverse.prompt))
+  assert.equal(questions(fall, 'Singular → Plural')[0].solution, 'die Fälle')
+})
+
+test('typed translations support either direction, individual meanings and phrase punctuation', () => {
+  const fall = words.find((w) => w.de === 'der Fall')!
+  for (const mode of decks.slice(0, 2)) {
+    assert.ok(quizzes.includes(mode))
+    const [card] = phraseCards(phrases[0], mode, 'Both')
+    assert.ok(accepts(card, card.answer.replace(/[.!?]/g, '')))
+    assert.equal(card.prompt, mode === decks[0] ? phrases[0].de : phrases[0].en)
+  }
+  assert.ok(accepts(questions(fall, decks[0])[0], 'instance'))
+  assert.ok(accepts(questions(fall, decks[1])[0], 'der Fall'))
+})
+test('verb cues include the gloss and completed sentences retain grammar notes', () => {
+  const verb = words.find((w) => w.de === 'greifen')!
+  for (const mode of ['Verb conjugations', 'Tenses']) {
+    const cards = questions(verb, mode)
+    assert.ok(cards.length)
+    for (const c of cards) {
+      assert.match(c.label, /greifen – to grab/)
+      if (c.prompt.includes('___')) {
+        assert.equal(c.solution, c.prompt.replace('___', c.answer))
+        assert.equal(c.explain, verb.verbs[0].pattern)
+      }
+    }
+  }
+})

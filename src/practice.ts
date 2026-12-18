@@ -10,17 +10,23 @@ export const decks = [
   'Adjective comparisons',
   'Prepositions and cases',
 ]
+export const translations = decks.slice(0, 2)
+export const singular = 'Plural → Singular'
 export const quizzes = [
   'Articles and plurals',
   'Verb conjugations',
   'Tenses',
   'Prepositions and cases',
+  ...translations,
+  'Singular → Plural',
+  singular,
 ]
 export type Card = {
   w: Item
   label: string
   prompt: string
   answer: string
+  solution?: string
   choices: string[]
   explain: string
   speak: string
@@ -44,6 +50,7 @@ export function questions(w: Word, mode: string) {
     explain = w.note,
     speak = w.de,
     accepted = [answer],
+    solution = answer,
   ) {
     result.push({
       w,
@@ -54,10 +61,18 @@ export function questions(w: Word, mode: string) {
       explain,
       speak,
       accepted,
+      solution,
     })
   }
-  if (mode === decks[0]) add('Translate into English', w.de, w.en)
-  if (mode === decks[1]) add('Translate into German', w.en, w.de)
+  if (mode === decks[0]) {
+    const meanings = w.en.split(/, |; | \/ /)
+    add('Translate into English', w.de, w.en, [], w.note, w.de, [
+      w.en,
+      ...meanings.flatMap((m) => [m, m.replace(/^to /, '')]),
+    ])
+  }
+  if (mode === decks[1])
+    add('Translate into German', w.en, w.de, [], w.note, w.de, [w.de, ...w.de.split(' / ')])
   const noun = w.de.split(' / ').find((s) => /^(der|die|das) /.test(s))
   if (noun && ['der', 'die', 'das'].includes(w.article)) {
     if (mode === decks[2] || mode === quizzes[0])
@@ -66,25 +81,45 @@ export function questions(w: Word, mode: string) {
         '___ ' + noun.slice(4) + ' · ' + w.en,
         w.article,
         ['der', 'die', 'das'],
-        [noun, w.note].join(' '),
+        w.note,
+        noun,
+        [w.article],
         noun,
       )
-    if ((mode === decks[3] || mode === quizzes[0]) && !w.plural.includes('with definite article')) {
+    if (
+      [decks[3], quizzes[0], 'Singular → Plural', singular].includes(mode) &&
+      !w.plural.includes('with definite article')
+    ) {
       const forms = w.plural
         .replace(/\s*\([^)]*\)/g, '')
         .split(/; | \/ /)
         .map((s) => s.replace(' with numbers', ''))
         .filter((s) => !s.includes('no usual plural'))
-      if (forms.length)
+      if (forms.length && mode !== singular)
         add(
           'Give a plural',
           noun + ' · ' + w.en,
           w.plural,
           [],
-          w.note,
-          forms.join(', '),
+          [w.plural.includes('(') ? w.plural : '', w.note].filter(Boolean).join(' · '),
+          forms.map((f) => 'die ' + f).join(', '),
           forms.flatMap((f) => [f, 'die ' + f]),
+          forms.map((f) => 'die ' + f).join(' / '),
         )
+      if (mode === singular || mode === quizzes[0]) {
+        const nouns = w.de.split(' / ').filter((s) => s.startsWith(w.article + ' '))
+        forms.forEach((f, i) => {
+          const target = nouns[i] ?? noun
+          add(
+            'Give the singular with its article',
+            'die ' + f + ' · ' + w.en,
+            target,
+            [],
+            w.note,
+            target,
+          )
+        })
+      }
     }
   }
   const c = w.comparison
@@ -95,38 +130,56 @@ export function questions(w: Word, mode: string) {
   if (mode === decks[6] && w.kind.includes('Preposition')) {
     const match = w.note.match(/^\S+ \+ (Dativ|Akkusativ|Genitiv)\b/)
     if (match && !/;| or |,/.test(w.note)) {
+      function caseCard(label: string, answer: string) {
+        const solution = w.de + ' + ' + answer
+        add(
+          label,
+          w.de,
+          answer,
+          cases,
+          w.note === solution ? '' : w.note,
+          w.de + ', ' + answer,
+          [answer],
+          solution,
+        )
+      }
       if (w.note.includes('(location) / Akkusativ (direction)')) {
-        add('Which case indicates location?', w.de, 'Dativ', cases)
-        add('Which case indicates direction?', w.de, 'Akkusativ', cases)
+        caseCard('Which case indicates location?', 'Dativ')
+        caseCard('Which case indicates direction?', 'Akkusativ')
       } else if (!w.note.includes('/'))
-        add('Which case is listed for this preposition?', w.de, match[1], cases)
+        caseCard('Which case is listed for this preposition?', match[1])
     }
   }
   for (const v of w.verbs) {
+    const verb = v.verb + ' – ' + v.en
     if (mode === decks[4])
       v.forms.forEach((form, i) => {
         if (v.kind.includes('3rd person') && i !== 2) return
         add(
-          'Present tense · ' + v.verb,
+          'Present tense · ' + verb,
           persons[i] + ' ___',
           form,
           [form, ...shuffle([...new Set(v.forms)].filter((x) => x !== form)).slice(0, 3)],
-          persons[i] + ' ' + form + ' · ' + v.pattern,
+          v.pattern,
           persons[i].split('/')[0] + ' ' + form,
+          [form],
+          persons[i] + ' ' + form,
         )
       })
     if (mode === quizzes[2])
       v.lines.forEach((line, i) => {
-        add('Identify the tense', line, tenses[i], tenses, v.verb + ' · ' + v.en, line)
+        add('Identify the tense · ' + verb, line, tenses[i], tenses, v.pattern, tenses[i])
         if (v.lines.every((s) => /^Ich \p{L}+ /u.test(s))) {
           const options = v.lines.map((s) => s.split(' ')[1])
           if (new Set(options).size === 3)
             add(
-              tenses[i] + ' · ' + v.verb,
+              tenses[i] + ' · ' + verb,
               line.replace(/^Ich \S+/, 'Ich ___'),
               options[i],
               options,
+              v.pattern,
               line,
+              [options[i]],
               line,
             )
         }
@@ -140,8 +193,13 @@ export function questions(w: Word, mode: string) {
           v.verb + ' + ' + m[1] + ' + ___',
           m[2],
           cases,
-          v.pattern,
-          v.verb,
+          v.pattern
+            .split('; ')
+            .filter((part) => part !== m[1] + ' + ' + m[2])
+            .join('; '),
+          [v.verb, m[1], m[2]].join(', '),
+          [m[2]],
+          [v.verb, m[1], m[2]].join(' + '),
         )
       }
       // Only hide a preposition when a single documented pattern matches the example.
@@ -156,7 +214,9 @@ export function questions(w: Word, mode: string) {
             parts.join(' ___ '),
             prep[1],
             [],
-            line + ' · ' + v.pattern,
+            v.pattern,
+            line,
+            [prep[1]],
             line,
           )
       }
@@ -165,7 +225,7 @@ export function questions(w: Word, mode: string) {
   return result
 }
 export function accepts(card: Card, s: string) {
-  return card.accepted.some((x) => normalize(x) === normalize(s))
+  return card.accepted.some((x) => matchesExample(x, s))
 }
 
 export const conversions = ['Informal → Formal', 'Formal → Informal']

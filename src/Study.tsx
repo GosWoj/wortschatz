@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useMemo } from 'react'
+import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import { Undo2, CalendarCheck } from 'lucide-react'
 import {
   classes,
@@ -23,7 +23,7 @@ import {
   shuffle,
   accepts,
   phraseCards,
-  matchesExample,
+  translations,
   conversions,
   type Card,
 } from './practice.ts'
@@ -49,7 +49,13 @@ export function Study(props: StudyProps) {
   const [filtered, filter] = useState(!!scope)
   const subset = filtered && scope?.phrases === sentences ? scope : null
   const source = daily ? due : (subset?.items ?? (sentences ? phrases : words))
-  const modes = sentences ? (quiz ? conversions : decks.slice(0, 2)) : quiz ? quizzes : decks
+  const modes = sentences
+    ? quiz
+      ? [...conversions, ...translations]
+      : translations
+    : quiz
+      ? quizzes
+      : decks
   const pref = 'wort-mode-' + (sentences ? 'phrases-' : '') + (quiz ? 'Exercises' : 'Flashcards')
   const [chosen, choose] = useState(() => {
     if (scope) return modes[0]
@@ -128,19 +134,14 @@ export function Study(props: StudyProps) {
     }
     pause(null)
   }
-  function replaceSession() {
-    if (
-      paused &&
-      !window.confirm(
-        'Start a new session and discard the paused one? Completed answers will still count.',
-      )
-    )
-      return false
-    discard()
-    return true
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [pending, setPending] = useState<(() => void) | null>(null)
+  function requestStart(action: () => void) {
+    if (!paused) return action()
+    setPending(() => action)
+    dialog.current?.showModal()
   }
   function practiceMisses(items: Item[]) {
-    if (!replaceSession()) return
     reset()
     setQuiz(false)
     collection(false)
@@ -178,8 +179,9 @@ export function Study(props: StudyProps) {
     [source, daily, kind, level, topic, register, mode],
   )
   const card = run?.[index]
-  const converting = quiz && sentences
-  const correct = card && (converting ? matchesExample(answer, card.answer) : accepts(card, answer))
+  const converting = quiz && conversions.includes(mode)
+  const compareWording = converting || (quiz && translations.includes(mode))
+  const correct = card && accepts(card, answer)
   function reset() {
     miss([])
     type('')
@@ -190,7 +192,6 @@ export function Study(props: StudyProps) {
     start(null)
   }
   function begin() {
-    if (!replaceSession()) return
     try {
       localStorage.setItem('wort-size', String(size))
       if (!daily) localStorage.setItem(pref, mode)
@@ -210,7 +211,7 @@ export function Study(props: StudyProps) {
     if (shown || !card) return
     type(value)
     reveal(true)
-    if (quiz && !converting) {
+    if (quiz && !compareWording) {
       const ok = accepts(card, value)
       update(review(p, card.w.rank, ok ? 2 : 0))
       if (ok) points(score + 1)
@@ -219,12 +220,12 @@ export function Study(props: StudyProps) {
   }
   function advance(n: number) {
     if (!card || !shown) return
-    if (!quiz || converting) {
+    if (!quiz || compareWording) {
       const when = Date.now(),
         id = card.w.rank
       if (!quiz) remember({ id, previous: p.entries[id], when })
       if (n === 0) miss([...errors, index])
-      if (converting && n > 0) points(score + 1)
+      if (compareWording && n > 0) points(score + 1)
       update(review(p, id, n, when))
     }
     type('')
@@ -258,7 +259,7 @@ export function Study(props: StudyProps) {
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault()
         if (!shown && !quiz) submit('')
-        else if (shown && (!converting || correct)) advance(2)
+        else if (shown && (!compareWording || correct)) advance(2)
       }
     }
     window.addEventListener('keydown', key)
@@ -283,6 +284,36 @@ export function Study(props: StudyProps) {
           </button>
         )}
       </div>
+      {paused && (
+        <dialog
+          ref={dialog}
+          className="replace-session"
+          aria-labelledby="replace-title"
+          aria-describedby="replace-description"
+          onClose={() => setPending(null)}
+        >
+          <h2 id="replace-title">Start a new session?</h2>
+          <p id="replace-description">
+            This will replace {paused.mode} (question {paused.index + 1} of {paused.run.length}).
+            Your completed answers still count.
+          </p>
+          <div>
+            <button className="box" onClick={() => dialog.current?.close()}>
+              Keep paused
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                dialog.current?.close()
+                discard()
+                pending?.()
+              }}
+            >
+              Start new
+            </button>
+          </div>
+        </dialog>
+      )}
       {saveError && <p role="alert">Browser storage unavailable. Session recovery may not work.</p>}
       {(!run || !card) && <Goal p={p} />}
       {!run && paused && (
@@ -312,7 +343,7 @@ export function Study(props: StudyProps) {
             </small>
             <small>Retry as flashcards now or wait for the scheduled review.</small>
           </div>
-          <button className="box" onClick={() => practiceMisses(recent)}>
+          <button className="box" onClick={() => requestStart(() => practiceMisses(recent))}>
             Retry now
           </button>
         </div>
@@ -415,7 +446,7 @@ export function Study(props: StudyProps) {
                           value={topic}
                           change={setTopic}
                         />
-                        {!quiz && (
+                        {!converting && (
                           <Select
                             label="German forms"
                             all={false}
@@ -473,7 +504,10 @@ export function Study(props: StudyProps) {
                       ? 'eligible phrase'
                       : 'eligible word') + (total === 1 ? '' : 's')}
               </p>
-              <button className="primary" onClick={targeted ? () => practiceMisses(missed) : begin}>
+              <button
+                className="primary"
+                onClick={() => requestStart(targeted ? () => practiceMisses(missed) : begin)}
+              >
                 Start{' '}
                 {targeted ? 'missed practice' : quiz ? 'exercise' : daily ? 'review' : 'practice'}
               </button>
@@ -495,10 +529,13 @@ export function Study(props: StudyProps) {
               {errors.map((i) => (
                 <div key={i} className="missed-answer">
                   <b>
-                    {run[i].prompt !== run[i].w.de && <small>{run[i].w.de}</small>}
+                    {run[i].prompt !== run[i].w.de &&
+                      (run[i].solution ?? run[i].answer) !== run[i].w.de && (
+                        <small>{run[i].w.de}</small>
+                      )}
                     {run[i].prompt}
                   </b>
-                  <span>{run[i].answer}</span>
+                  <span>{run[i].solution ?? run[i].answer}</span>
                 </div>
               ))}
               <button className="primary" onClick={retry}>
@@ -520,7 +557,7 @@ export function Study(props: StudyProps) {
               {undoButton}
               <Favorite {...controls(props, card.w)} />
             </div>
-            <progress value={index + Number(shown)} max={run.length} />
+            <progress aria-label="Current question" value={index + 1} max={run.length} />
             <p>{card.label}</p>
             <h2>
               {card.prompt}{' '}
@@ -549,7 +586,8 @@ export function Study(props: StudyProps) {
                       autoFocus
                       required
                       aria-label="Your answer"
-                      lang="de"
+                      lang={mode === decks[0] ? 'en' : 'de'}
+                      spellCheck={false}
                       placeholder="Your answer"
                       autoComplete="off"
                       value={answer}
@@ -572,21 +610,26 @@ export function Study(props: StudyProps) {
                     card={card}
                     answer={answer}
                     correct={!!correct}
-                    compare={converting && !correct}
+                    compare={compareWording && !correct}
+                    english={mode === decks[0]}
                   />
                 ) : (
                   <h3>
-                    {card.answer} <Sound value={card.speak} />
+                    {card.solution ?? card.answer}{' '}
+                    <Sound
+                      value={mode === decks[0] ? card.answer : card.speak}
+                      lang={mode === decks[0] ? 'en' : 'de'}
+                    />
                   </h3>
                 )}
-                <p>{card.explain}</p>
+                {card.explain && <p>{card.explain}</p>}
                 {!quiz && 'phrase' in card.w && card.w.phrase && (
                   <p>
                     {card.w.phrase} <Sound value={card.w.phrase.split(' = ')[0]} />
                   </p>
                 )}
                 {quiz &&
-                  (converting && !correct ? (
+                  (compareWording && !correct ? (
                     <div className="choices">
                       <button className="box" onClick={() => advance(0)}>
                         Needs work
