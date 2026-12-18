@@ -25,15 +25,22 @@ async function startExercise(page: Page, mode: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
-  await expect(page.getByRole('article')).toHaveCount(25)
+  await expect(page.locator('article[data-item]')).toHaveCount(25)
 })
 
-test('infinite loading, inline details, hidden English and a saved favorite', async ({ page }) => {
+test('scrolling to the bottom adds 25 words and back to top restores the search bar', async ({
+  page,
+}) => {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await expect(page.getByRole('article')).toHaveCount(50)
+  await expect(page.locator('article[data-item]')).toHaveCount(50)
   await press(button(page, 'Back to top'))
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await expect(page.getByLabel('Search words')).toBeInViewport()
+})
+
+test('inline details, hidden English and a saved favorite', async ({ page }) => {
   await page.getByLabel('Search words').fill('der Fall')
-  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.locator('article[data-item]')).toHaveCount(1)
   await press(button(page, 'Favorite'))
   await press(button(page, 'Hide English'))
   await press(button(page, 'Details for der Fall'))
@@ -49,8 +56,9 @@ test('infinite loading, inline details, hidden English and a saved favorite', as
   await expect(page.getByText('case, instance, fall')).toHaveCount(0)
   await press(button(page, 'Show English'))
   await press(button(page, 'Clear search'))
+  await expect(page.locator('article[data-item]')).toHaveCount(25)
   await press(button(page, 'Favorites'))
-  await expect(page.getByRole('article')).toHaveCount(1)
+  await expect(page.locator('article[data-item]')).toHaveCount(1)
   await expect(page.getByText('case, instance, fall')).toBeVisible()
 })
 
