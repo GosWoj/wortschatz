@@ -21,7 +21,11 @@ npm run build
 npm run preview
 ```
 
-Tests regenerate the data and check rank relationships, filters, questions, scheduling and storage. The production build regenerates the JSON and runs TypeScript before bundling.
+## Testing
+
+Run `npm test` before changing the app and again after your edits. It regenerates the vocabulary, runs the Node tests for data and learning logic, then runs the React component tests with Vitest, Testing Library and jsdom. GitHub Pages runs the full suite before building and deploying.
+
+Use `npm run test:components` for a quicker check while editing components. These tests simulate browser storage, scrolling and speech services. Check visual layout and actual audio playback in a browser. Run `npm run build` to type-check the app and tests and produce the production bundle.
 
 ## Study
 
