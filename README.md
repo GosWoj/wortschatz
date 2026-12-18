@@ -6,7 +6,7 @@ A personal German vocabulary explorer and study app built with React, TypeScript
 
 ## Run locally
 
-Use Node.js 24.12+ with npm and Python 3.10+ available as `python3`. Conversion uses only the Python standard library.
+Use Node.js 26.15.1 (see `.nvmrc`) with npm and Python 3.10+ available as `python3`. Conversion uses only the Python standard library.
 
 ```sh
 npm ci
@@ -39,7 +39,7 @@ npm run test:e2e
 
 Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. Each test uses fresh browser storage. The suite covers browsing, saved filters, practice, review, goals and backup recovery in desktop Chromium and WebKit with iPhone 13 touch emulation. To run one profile, append `-- --project=desktop` or `-- --project=mobile` to the test command.
 
-Both profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
+Each test has a 30-second limit locally and in CI. Both profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
 
 ## Study
 

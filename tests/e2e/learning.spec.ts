@@ -31,8 +31,20 @@ test.beforeEach(async ({ page }) => {
 test('scrolling to the bottom adds 25 words and back to top restores the search bar', async ({
   page,
 }) => {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-  await expect(page.locator('article[data-item]')).toHaveCount(50)
+  // A tap on the footer while more items remain scrolls the loader into view
+  // and moves the tap target again. Exercise a full batch and a final partial batch.
+  const search = page.getByLabel('Search words')
+  await search.fill('the')
+  await search.blur()
+  await expect(page.getByText('25 of 61')).toBeVisible()
+  const bottom = () =>
+    page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  const rows = page.locator('article[data-item]')
+  await bottom()
+  await expect(rows).toHaveCount(50)
+  await bottom()
+  await expect(rows).toHaveCount(61)
+  await expect(button(page, /^Load .* more/)).toHaveCount(0)
   await press(button(page, 'Back to top'))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.getByLabel('Search words')).toBeInViewport()

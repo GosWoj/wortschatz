@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
   workers: 2,
-  timeout: process.env.CI ? 60_000 : 30_000,
+  timeout: 30_000,
   reporter: 'list',
   use: { baseURL, trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
