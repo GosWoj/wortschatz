@@ -37,9 +37,11 @@ npm run build
 npm run test:e2e
 ```
 
-Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. Each test uses fresh browser storage. The suite covers browsing, saved filters, practice, review, goals and backup recovery in desktop Chromium and WebKit with iPhone 13 touch emulation. To run one profile, append `-- --project=desktop` or `-- --project=mobile` to the test command.
+Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. Each test uses fresh browser storage. The suite covers browsing, saved filters, practice, review, goals and backup recovery in desktop Chromium, iPhone 13 emulation in WebKit and Pixel 5 emulation in Chromium. To run one profile, append `-- --project=desktop`, `-- --project=mobile` or `-- --project=android` to the test command.
 
-Each test has a 30-second limit locally and in CI. Both profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
+The tests use wheel input on desktop, touch swipes on Android and incremental scrolling in mobile WebKit. They check that the native dropdown opens before keyboard selection and that tapping Import opens the file chooser. A reduced viewport simulates the keyboard. The speech test checks the requested German text and voice and the missing-voice warning. Use physical devices to confirm audio quality and native keyboard and picker behaviour.
+
+Each test has a 30-second limit locally and in CI. All three profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
 
 ## Study
 
@@ -48,7 +50,7 @@ Words and Phrases each start with 25 entries and add up to 25 more each time you
 Choose **Cards** for larger German words, **List** for a table or **Compact** for denser rows. **Hide English** hides translations in Words and Phrases, including expanded entries. **Reveal** shows one translation at a time. **Show English** restores them all. The browser remembers the layout and English visibility. These choices leave flashcard and exercise answers unchanged.
 
 - Search in German or English. Exact matches come first within a frequency search. Combine filters, then choose **Practice words** to study that result set. Use **Favorites** to study starred entries. Open a row for grammar, usage and examples. Click its status to change it.
-- **Phrases** groups 100 everyday expressions by situation. Choose informal, formal or both forms. Shared wording appears in all three views. The formality filter separates paired and shared entries. Related vocabulary opens words from the workbook.
+- **Phrases** groups 150 everyday expressions into ten situations. 60 have separate informal and formal versions, and 90 use the same wording for both. Choose informal, formal or both forms. Shared wording appears in all three views. The formality filter separates paired and shared entries. Related vocabulary opens words from the workbook.
 - **Practice** includes flashcards and exercises for both collections. Choose a session of 5, 10, 20 or 50 items, limited by the number available. Ratings preview the time until the next review. Undo restores the previous schedule and review counts for the last card, even at the end of the session.
 - In **Exercises**, type translations in either direction for words or phrases, or switch between formal and informal German. Compare a different answer with the example before marking it equivalent or in need of work.
 - On desktop, Space reveals a flashcard, then 1–4 rate it. Space also submits Good after reveal. When a button has keyboard focus, Space activates that button.

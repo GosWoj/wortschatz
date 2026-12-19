@@ -122,12 +122,12 @@ import {
 import { phraseCards, conversions, matchesExample } from '../src/practice.ts'
 
 test('phrase IDs, form pairs and related links stay independent of frequency ranks', () => {
-  assert.equal(phrases.length, 100)
-  assert.equal(byId.size, 1100)
-  assert.equal(catalogue.length, 1100)
+  assert.equal(phrases.length, 150)
+  assert.equal(byId.size, 1150)
+  assert.equal(catalogue.length, 1150)
   assert.equal(new Set(phrases.map((w) => w.topic)).size, 10)
   for (const w of phrases) {
-    assert.ok(w.rank > 1000 && w.rank <= 1100)
+    assert.ok(w.rank > 1000 && w.rank <= 1150)
     assert.ok(w.related.length && w.related.every((n) => words[n - 1]?.rank === n))
     assert.equal(variants(w, 'Both').length, w.german.shared ? 1 : 2)
     for (const register of ['Informal', 'Formal']) {
@@ -138,10 +138,31 @@ test('phrase IDs, form pairs and related links stay independent of frequency ran
     }
   }
 })
+test('everyday phrases are searchable and keep their own progress across backups', () => {
+  const search = (query: string) => filterPhrases({ ...phraseInitial, query }, empty)
+  assert.equal(new Set(phrases.map((w) => w.en)).size, phrases.length)
+  assert.equal(search('Sounds good')[0].de, 'Klingt gut!')
+  assert.equal(search('Not yet')[0].de, 'Noch nicht.')
+  assert.equal(search("Let's do it")[0].de, 'Machen wir’s!')
+  assert.equal(search('I will do it')[0].de, 'Ich mache das.')
+  const order = search('I would like to order')[0]
+  assert.equal(order.de, 'Ich würde gern eine Pizza ohne Zwiebeln bestellen.')
+  assert.ok(order.note?.includes('ohne … bestellen'))
+  const help = search('Can I help you?')[0]
+  assert.equal(search('Kann ich Ihnen helfen?')[0].rank, help.rank)
+  assert.equal(phraseCards(help, conversions[0], 'Both')[0].prompt, 'Kann ich dir helfen?')
+  const original = search('Take care!')[0]
+  assert.equal(original.rank, 1010)
+  const progress = review(review(empty, original.rank, 0), help.rank, 2)
+  const saved = parseBackup(JSON.stringify(progress))
+  assert.equal(saved.entries[1010].incorrect, 1)
+  assert.equal(saved.entries[help.rank].correct, 1)
+})
+
 test('paired rewrites run in both directions and exclude shared wording', () => {
   for (const mode of conversions) {
     const cards = phrases.flatMap((w) => phraseCards(w, mode, 'Both'))
-    assert.equal(cards.length, 46)
+    assert.equal(cards.length, 60)
     for (const c of cards) {
       assert.notEqual(c.prompt, c.answer)
       assert.ok(matchesExample(c.answer.toLowerCase(), c.answer))
@@ -170,7 +191,7 @@ test('filter on both languages, situation, register, favorites and learning stat
     ),
     [item],
   )
-  assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 54)
+  assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 90)
 })
 test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
   for (let i = 0; i < 4; i++) {
@@ -200,7 +221,7 @@ test('filter away both studied statuses across words and phrases', () => {
   p.entries[2] = mark(blank, 'Mastered')
   p.entries[1002] = mark(blank, 'Mastered')
   assert.equal(filterWords({ ...initial, status }, p).length, 998)
-  assert.equal(filterPhrases({ ...phraseInitial, status }, p).length, 98)
+  assert.equal(filterPhrases({ ...phraseInitial, status }, p).length, 148)
   assert.equal(filterWords(initial, p).length, 1000)
 })
 test('3 out of 5 shows two misses immediately and schedules both ten minutes later', () => {

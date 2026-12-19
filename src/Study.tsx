@@ -29,6 +29,7 @@ import {
 } from './practice.ts'
 import { Sound, Select, Favorite, controls, type Props } from './shared.tsx'
 
+import { useAnswerViewport } from './useAnswerViewport.ts'
 import { Goal } from './Goal.tsx'
 import { Feedback } from './Feedback.tsx'
 import { encodeSession, readSession, sessionKey, type Undo } from './session.ts'
@@ -43,6 +44,7 @@ type StudyProps = Props & {
 }
 const sizes = [5, 10, 20, 50]
 export function Study(props: StudyProps) {
+  const answerForm = useAnswerViewport()
   const { daily, scope, p, update, due, next } = props
   const [quiz, setQuiz] = useState(!daily && location.hash === '#exercises')
   const [sentences, collection] = useState(scope?.phrases ?? false)
@@ -577,6 +579,7 @@ export function Study(props: StudyProps) {
                   </div>
                 ) : (
                   <form
+                    ref={answerForm}
                     onSubmit={(e) => {
                       e.preventDefault()
                       submit(answer)
@@ -586,6 +589,8 @@ export function Study(props: StudyProps) {
                       autoFocus
                       required
                       aria-label="Your answer"
+                      enterKeyHint="done"
+                      autoCorrect="off"
                       lang={mode === decks[0] ? 'en' : 'de'}
                       spellCheck={false}
                       placeholder="Your answer"

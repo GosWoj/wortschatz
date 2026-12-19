@@ -107,6 +107,56 @@
     "related": [27]
   },
   {
+    "id": "phrase-101",
+    "situation": "Greetings and goodbyes",
+    "english": "Good morning!",
+    "german": {
+      "shared": "Guten Morgen!"
+    },
+    "note": "You’ll often hear the shorter “Morgen!” in passing.",
+    "related": [706]
+  },
+  {
+    "id": "phrase-102",
+    "situation": "Greetings and goodbyes",
+    "english": "Good evening!",
+    "german": {
+      "shared": "Guten Abend!"
+    },
+    "note": "Use this when you arrive somewhere in the evening.",
+    "related": [538]
+  },
+  {
+    "id": "phrase-103",
+    "situation": "Greetings and goodbyes",
+    "english": "Good night!",
+    "german": {
+      "shared": "Gute Nacht!"
+    },
+    "note": "Say this before going to bed or when parting late at night.",
+    "related": [501]
+  },
+  {
+    "id": "phrase-104",
+    "situation": "Greetings and goodbyes",
+    "english": "See you later!",
+    "german": {
+      "shared": "Bis später!"
+    },
+    "note": "Use this when you expect to see the person again later the same day.",
+    "related": [77]
+  },
+  {
+    "id": "phrase-105",
+    "situation": "Greetings and goodbyes",
+    "english": "Have a nice weekend!",
+    "german": {
+      "shared": "Schönes Wochenende!"
+    },
+    "note": "A common Friday farewell. Reply with “Danke, gleichfalls!” to wish them the same.",
+    "related": [800, 125]
+  },
+  {
     "id": "phrase-011",
     "situation": "Understanding and asking for help",
     "english": "I don’t know.",
@@ -212,6 +262,59 @@
     "related": [44, 245]
   },
   {
+    "id": "phrase-106",
+    "situation": "Understanding and asking for help",
+    "english": "Can I help you?",
+    "german": {
+      "informal": "Kann ich dir helfen?",
+      "formal": "Kann ich Ihnen helfen?"
+    },
+    "note": "Helfen takes the dative. Use dir with a friend and Ihnen with a customer.",
+    "related": [258, 19]
+  },
+  {
+    "id": "phrase-107",
+    "situation": "Understanding and asking for help",
+    "english": "Could you show me how to do that?",
+    "german": {
+      "informal": "Kannst du mir zeigen, wie das geht?",
+      "formal": "Können Sie mir zeigen, wie das geht?"
+    },
+    "note": "Ask for a demonstration. In the clause beginning with wie, geht comes last.",
+    "related": [172, 61]
+  },
+  {
+    "id": "phrase-108",
+    "situation": "Understanding and asking for help",
+    "english": "Could you write that down for me?",
+    "german": {
+      "informal": "Kannst du mir das aufschreiben?",
+      "formal": "Können Sie mir das aufschreiben?"
+    },
+    "note": "Useful for a name, an address or directions. Aufschreiben means to write something down.",
+    "related": [126, 19]
+  },
+  {
+    "id": "phrase-109",
+    "situation": "Understanding and asking for help",
+    "english": "Is that right?",
+    "german": {
+      "shared": "Stimmt das so?"
+    },
+    "note": "Use this to check a detail or ask whether you’ve done something correctly.",
+    "related": [276]
+  },
+  {
+    "id": "phrase-110",
+    "situation": "Understanding and asking for help",
+    "english": "Now I understand.",
+    "german": {
+      "shared": "Jetzt verstehe ich."
+    },
+    "note": "Starting with jetzt puts the verb before ich.",
+    "related": [71, 184]
+  },
+  {
     "id": "phrase-021",
     "situation": "Opinions and preferences",
     "english": "I don’t care.",
@@ -312,6 +415,56 @@
     },
     "note": "Leaves the decision open.",
     "related": [815]
+  },
+  {
+    "id": "phrase-111",
+    "situation": "Opinions and preferences",
+    "english": "Sounds good!",
+    "german": {
+      "shared": "Klingt gut!"
+    },
+    "note": "A quick way to accept a suggestion. The full form is “Das klingt gut.”",
+    "related": [597, 48]
+  },
+  {
+    "id": "phrase-112",
+    "situation": "Opinions and preferences",
+    "english": "Not yet.",
+    "german": {
+      "shared": "Noch nicht."
+    },
+    "note": "Use this when something may still happen. Nicht mehr means “no longer”.",
+    "related": [29, 8]
+  },
+  {
+    "id": "phrase-113",
+    "situation": "Opinions and preferences",
+    "english": "Exactly!",
+    "german": {
+      "shared": "Genau!"
+    },
+    "note": "A short way to confirm that someone has understood you correctly.",
+    "related": [150]
+  },
+  {
+    "id": "phrase-114",
+    "situation": "Opinions and preferences",
+    "english": "Why not?",
+    "german": {
+      "shared": "Warum nicht?"
+    },
+    "note": "With a friendly tone, this can mean you’re open to a suggestion.",
+    "related": [128, 8]
+  },
+  {
+    "id": "phrase-115",
+    "situation": "Opinions and preferences",
+    "english": "That’s a good idea.",
+    "german": {
+      "shared": "Das ist eine gute Idee."
+    },
+    "note": "A warmer way to respond to a suggestion than a simple yes.",
+    "related": [48, 379]
   },
   {
     "id": "phrase-031",
@@ -415,6 +568,56 @@
     },
     "note": "For a formal appointment, Ich muss den Termin heute leider absagen is more explicit.",
     "related": [242, 231, 95]
+  },
+  {
+    "id": "phrase-116",
+    "situation": "Plans and invitations",
+    "english": "Let’s do it!",
+    "german": {
+      "shared": "Machen wir’s!"
+    },
+    "note": "Wir’s is short for wir es. “So machen wir das!” means “That’s what we’ll do!”",
+    "related": [58, 31]
+  },
+  {
+    "id": "phrase-117",
+    "situation": "Plans and invitations",
+    "english": "I’m in!",
+    "german": {
+      "shared": "Ich bin dabei!"
+    },
+    "note": "Use this to join a plan, a game or an outing.",
+    "related": [137, 2]
+  },
+  {
+    "id": "phrase-118",
+    "situation": "Plans and invitations",
+    "english": "What time shall we meet?",
+    "german": {
+      "shared": "Um wie viel Uhr treffen wir uns?"
+    },
+    "note": "Ask about a specific time. “Um sechs” means “at six”.",
+    "related": [329, 282]
+  },
+  {
+    "id": "phrase-119",
+    "situation": "Plans and invitations",
+    "english": "Shall we go?",
+    "german": {
+      "shared": "Wollen wir los?"
+    },
+    "note": "Use this when everyone seems ready to leave.",
+    "related": [55, 646]
+  },
+  {
+    "id": "phrase-120",
+    "situation": "Plans and invitations",
+    "english": "I’ll be right there.",
+    "german": {
+      "shared": "Ich bin gleich da."
+    },
+    "note": "Gleich suggests a short wait. You can say this from another room or on your way to meet someone.",
+    "related": [155, 45]
   },
   {
     "id": "phrase-041",
@@ -522,6 +725,60 @@
     "related": [427, 113]
   },
   {
+    "id": "phrase-121",
+    "situation": "Courtesy, apologies and boundaries",
+    "english": "After you.",
+    "german": {
+      "informal": "Nach dir.",
+      "formal": "Nach Ihnen."
+    },
+    "note": "Use this when letting someone go through a door first.",
+    "related": [40]
+  },
+  {
+    "id": "phrase-122",
+    "situation": "Courtesy, apologies and boundaries",
+    "english": "Just a moment, please.",
+    "german": {
+      "shared": "Einen Moment, bitte."
+    },
+    "note": "A polite way to ask someone to wait briefly, including on the phone.",
+    "related": [545, 487]
+  },
+  {
+    "id": "phrase-123",
+    "situation": "Courtesy, apologies and boundaries",
+    "english": "No rush.",
+    "german": {
+      "informal": "Lass dir Zeit.",
+      "formal": "Lassen Sie sich Zeit."
+    },
+    "note": "Literally, “Take your time.” The formal version uses sich.",
+    "related": [110, 101]
+  },
+  {
+    "id": "phrase-124",
+    "situation": "Courtesy, apologies and boundaries",
+    "english": "May I ask you something?",
+    "german": {
+      "informal": "Darf ich dich etwas fragen?",
+      "formal": "Darf ich Sie etwas fragen?"
+    },
+    "note": "Fragen takes a direct object. Use dich or Sie for the person you ask.",
+    "related": [145, 195]
+  },
+  {
+    "id": "phrase-125",
+    "situation": "Courtesy, apologies and boundaries",
+    "english": "Please leave me alone.",
+    "german": {
+      "informal": "Lass mich bitte in Ruhe.",
+      "formal": "Lassen Sie mich bitte in Ruhe."
+    },
+    "note": "A clear, firm boundary when you want someone to stop bothering you.",
+    "related": [110, 487]
+  },
+  {
     "id": "phrase-051",
     "situation": "Shopping and eating out",
     "english": "I’m just looking, thanks.",
@@ -624,6 +881,56 @@
     "related": [384, 487]
   },
   {
+    "id": "phrase-126",
+    "situation": "Shopping and eating out",
+    "english": "I would like to order a pizza without onions.",
+    "german": {
+      "shared": "Ich würde gern eine Pizza ohne Zwiebeln bestellen."
+    },
+    "note": "Use “Ich würde gern … ohne … bestellen.” For example, “einen Burger ohne Käse” means “a burger without cheese”.",
+    "related": [102, 456]
+  },
+  {
+    "id": "phrase-127",
+    "situation": "Shopping and eating out",
+    "english": "Could I have that without milk, please?",
+    "german": {
+      "shared": "Könnte ich das bitte ohne Milch haben?"
+    },
+    "note": "For other changes, replace Milch with Zucker for sugar or Eis for ice.",
+    "related": [102, 7]
+  },
+  {
+    "id": "phrase-128",
+    "situation": "Shopping and eating out",
+    "english": "Could we pay separately?",
+    "german": {
+      "shared": "Können wir getrennt zahlen?"
+    },
+    "note": "When asked “Zusammen oder getrennt?”, reply “Getrennt, bitte.”",
+    "related": [384, 31]
+  },
+  {
+    "id": "phrase-129",
+    "situation": "Shopping and eating out",
+    "english": "That’s all, thanks.",
+    "german": {
+      "shared": "Das ist alles, danke."
+    },
+    "note": "A useful response to “Sonst noch etwas?” at a bakery or checkout.",
+    "related": [760]
+  },
+  {
+    "id": "phrase-130",
+    "situation": "Shopping and eating out",
+    "english": "I’ll take it.",
+    "german": {
+      "shared": "Das nehme ich."
+    },
+    "note": "For a particular item, you can also say “Den nehme ich” for a masculine noun or “Die nehme ich” for a feminine noun.",
+    "related": [114]
+  },
+  {
     "id": "phrase-061",
     "situation": "Getting around",
     "english": "How do I get to the station?",
@@ -724,6 +1031,56 @@
     },
     "note": "Use Karte for a map here. A city map is a Stadtplan.",
     "related": [172]
+  },
+  {
+    "id": "phrase-131",
+    "situation": "Getting around",
+    "english": "Is it far from here?",
+    "german": {
+      "shared": "Ist es weit von hier?"
+    },
+    "note": "Ask this before deciding whether to walk.",
+    "related": [116, 64]
+  },
+  {
+    "id": "phrase-132",
+    "situation": "Getting around",
+    "english": "Can I walk there?",
+    "german": {
+      "shared": "Kann ich da zu Fuß hingehen?"
+    },
+    "note": "Zu Fuß means on foot. Da refers to the place you just discussed.",
+    "related": [837, 19]
+  },
+  {
+    "id": "phrase-133",
+    "situation": "Getting around",
+    "english": "Does this train stop in Berlin?",
+    "german": {
+      "shared": "Hält dieser Zug in Berlin?"
+    },
+    "note": "Replace Berlin with your destination. Hält is the third-person singular of halten.",
+    "related": [115, 922]
+  },
+  {
+    "id": "phrase-134",
+    "situation": "Getting around",
+    "english": "Which way do I need to go?",
+    "german": {
+      "shared": "Wo muss ich lang?"
+    },
+    "note": "A common spoken way to ask for directions. A more formal version is “Welchen Weg muss ich nehmen?”",
+    "related": [109, 41]
+  },
+  {
+    "id": "phrase-135",
+    "situation": "Getting around",
+    "english": "I need to get off at the next stop.",
+    "german": {
+      "shared": "Ich muss an der nächsten Haltestelle aussteigen."
+    },
+    "note": "Use this on a crowded bus or tram when you need to get to the door.",
+    "related": [41, 26]
   },
   {
     "id": "phrase-071",
@@ -835,6 +1192,58 @@
     "related": [831, 462]
   },
   {
+    "id": "phrase-136",
+    "situation": "Phone calls and messages",
+    "english": "Who’s calling, please?",
+    "german": {
+      "shared": "Wer ist bitte dran?"
+    },
+    "note": "Use this if you answer the phone and don’t recognise the caller.",
+    "related": [92, 487]
+  },
+  {
+    "id": "phrase-137",
+    "situation": "Phone calls and messages",
+    "english": "I can’t talk right now.",
+    "german": {
+      "shared": "Ich kann gerade nicht sprechen."
+    },
+    "note": "Gerade means “right now” here. Add “Ich rufe später zurück” if you’ll call later.",
+    "related": [19, 181]
+  },
+  {
+    "id": "phrase-138",
+    "situation": "Phone calls and messages",
+    "english": "Could you send me the link?",
+    "german": {
+      "informal": "Kannst du mir den Link schicken?",
+      "formal": "Können Sie mir den Link schicken?"
+    },
+    "note": "Use mir for the recipient and den Link for what you want sent.",
+    "related": [748, 19]
+  },
+  {
+    "id": "phrase-139",
+    "situation": "Phone calls and messages",
+    "english": "Did you get my message?",
+    "german": {
+      "informal": "Hast du meine Nachricht bekommen?",
+      "formal": "Haben Sie meine Nachricht bekommen?"
+    },
+    "note": "Nachricht can refer to a text, chat message or voicemail.",
+    "related": [954, 7]
+  },
+  {
+    "id": "phrase-140",
+    "situation": "Phone calls and messages",
+    "english": "My battery is almost dead.",
+    "german": {
+      "shared": "Mein Akku ist fast leer."
+    },
+    "note": "Akku is the everyday term for a rechargeable battery, including the one in your phone.",
+    "related": [190, 2]
+  },
+  {
     "id": "phrase-081",
     "situation": "Work and appointments",
     "english": "Do you have a minute?",
@@ -941,6 +1350,57 @@
     "related": [162, 61]
   },
   {
+    "id": "phrase-141",
+    "situation": "Work and appointments",
+    "english": "I will do it.",
+    "german": {
+      "shared": "Ich mache das."
+    },
+    "note": "Use this to volunteer for a task. German often uses the present tense for a future action that’s clear from context.",
+    "related": [58, 4]
+  },
+  {
+    "id": "phrase-142",
+    "situation": "Work and appointments",
+    "english": "I’m not finished yet.",
+    "german": {
+      "shared": "Ich bin noch nicht fertig."
+    },
+    "note": "Noch nicht suggests you’re still working on it.",
+    "related": [29, 8]
+  },
+  {
+    "id": "phrase-143",
+    "situation": "Work and appointments",
+    "english": "Could you give me a little more time?",
+    "german": {
+      "informal": "Kannst du mir noch etwas Zeit geben?",
+      "formal": "Können Sie mir noch etwas Zeit geben?"
+    },
+    "note": "Use this to ask for an extension. Replace etwas Zeit with einen Tag to ask for one more day.",
+    "related": [44, 101]
+  },
+  {
+    "id": "phrase-144",
+    "situation": "Work and appointments",
+    "english": "Is tomorrow morning possible?",
+    "german": {
+      "shared": "Geht es morgen früh?"
+    },
+    "note": "Morgen früh means tomorrow morning. Heute Morgen means this morning.",
+    "related": [521, 61]
+  },
+  {
+    "id": "phrase-145",
+    "situation": "Work and appointments",
+    "english": "I have a question.",
+    "german": {
+      "shared": "Ich habe eine Frage."
+    },
+    "note": "A simple way to speak up. “Ich hätte eine Frage” sounds a little more tentative.",
+    "related": [7, 134]
+  },
+  {
     "id": "phrase-091",
     "situation": "Feelings and support",
     "english": "How are you feeling today?",
@@ -1044,5 +1504,59 @@
     },
     "note": "Use this after someone shares good news. Sich freuen für expresses happiness on someone else’s behalf.",
     "related": [393]
+  },
+  {
+    "id": "phrase-146",
+    "situation": "Feelings and support",
+    "english": "Are you okay?",
+    "german": {
+      "informal": "Ist bei dir alles in Ordnung?",
+      "formal": "Ist bei Ihnen alles in Ordnung?"
+    },
+    "note": "Ask this if someone seems upset or something appears to be wrong.",
+    "related": [949, 34]
+  },
+  {
+    "id": "phrase-147",
+    "situation": "Feelings and support",
+    "english": "I’m here for you.",
+    "german": {
+      "informal": "Ich bin für dich da.",
+      "formal": "Ich bin für Sie da."
+    },
+    "note": "Use this to offer support. Für takes the accusative.",
+    "related": [16, 45]
+  },
+  {
+    "id": "phrase-148",
+    "situation": "Feelings and support",
+    "english": "Do you want to talk about it?",
+    "german": {
+      "informal": "Möchtest du darüber reden?",
+      "formal": "Möchten Sie darüber reden?"
+    },
+    "note": "Darüber refers to something the other person has already mentioned.",
+    "related": [294, 113]
+  },
+  {
+    "id": "phrase-149",
+    "situation": "Feelings and support",
+    "english": "I’m feeling better already.",
+    "german": {
+      "shared": "Mir geht es schon besser."
+    },
+    "note": "Mir is the person experiencing the change. Schon means already.",
+    "related": [61, 46]
+  },
+  {
+    "id": "phrase-150",
+    "situation": "Feelings and support",
+    "english": "You can do it!",
+    "german": {
+      "informal": "Du schaffst das!",
+      "formal": "Sie schaffen das!"
+    },
+    "note": "Use schaffen to encourage someone before a difficult task.",
+    "related": [242]
   }
 ]
