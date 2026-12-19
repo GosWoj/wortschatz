@@ -24,6 +24,10 @@ export function Explorer(props: Props & BrowseProps) {
     resetLimit()
     expand(0)
   }
+  function toggleLabel(field: 'kind' | 'level', value: string) {
+    patch({ [field]: f[field] === value ? '' : value })
+    window.scrollTo(0, 0)
+  }
   const reset = () => patch({ ...initial })
   return (
     <>
@@ -63,14 +67,27 @@ export function Explorer(props: Props & BrowseProps) {
                   <span className="rank">{w.rank}</span>{' '}
                   <div className="tags">
                     {parts.map((k) => (
-                      <span key={k} className={'tag ' + k}>
+                      <button
+                        key={k}
+                        className={'tag ' + k}
+                        aria-label={'Filter by word class: ' + k}
+                        aria-pressed={f.kind === k}
+                        title={'Filter by word class: ' + k}
+                        onClick={() => toggleLabel('kind', k)}
+                      >
                         {k}
-                      </span>
+                      </button>
                     ))}
                   </div>
-                  <span className="level" title="Estimated CEFR">
+                  <button
+                    className="level"
+                    aria-label={'Filter by CEFR level: ' + w.level}
+                    aria-pressed={f.level === w.level}
+                    title={'Filter by estimated CEFR level: ' + w.level}
+                    onClick={() => toggleLabel('level', w.level)}
+                  >
                     {w.level}
-                  </span>
+                  </button>
                   <span className="topic">{w.topic}</span>
                 </div>
                 <div className="german">

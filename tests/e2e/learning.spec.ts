@@ -415,3 +415,35 @@ test('new phrase pronunciation requests the full formal wording and explains mis
   await press(warning)
   await expect(warning).toHaveCount(0)
 })
+
+test('word class and CEFR labels filter together, persist and toggle without expanding a word', async ({
+  page,
+}) => {
+  const verb = button(page, 'Filter by word class: Verb').first()
+  const a1 = button(page, 'Filter by CEFR level: A1').first()
+  const count = page.locator('.paging [role=status]')
+  await tapHere(verb)
+  await expect(count).toHaveText('25 of 236')
+  await expect(button(page, 'Details for sein')).toHaveAttribute('aria-expanded', 'false')
+  await tapHere(a1)
+  await expect(count).toHaveText('25 of 73')
+  await expect(
+    page.getByRole('article').filter({ has: button(page, 'Filter by word class: Verb') }),
+  ).toHaveCount(25)
+  await expect(
+    page.getByRole('article').filter({ has: button(page, 'Filter by CEFR level: A1') }),
+  ).toHaveCount(25)
+  await fits(page)
+  await page.reload()
+  await expect(verb).toHaveAttribute('aria-pressed', 'true')
+  await expect(a1).toHaveAttribute('aria-pressed', 'true')
+  await press(button(page, 'Filters and sorting'))
+  const sheet = page.getByRole('dialog')
+  await expect(sheet.getByLabel('Word class')).toHaveValue('Verb')
+  await expect(sheet.getByLabel('CEFR level')).toHaveValue('A1')
+  await press(button(page, 'Close filters'))
+  await press(a1)
+  await expect(count).toHaveText('25 of 236')
+  await press(verb)
+  await expect(count).toHaveText('25 of 1000')
+})

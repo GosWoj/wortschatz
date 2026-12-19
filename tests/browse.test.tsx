@@ -172,3 +172,23 @@ test('the side panel respects hidden English and closes without changing the sea
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByLabelText<HTMLInputElement>('Search words').value).toBe('der Fall')
 })
+
+test('each class on a multi-class word filters independently and retains search and favorites', () => {
+  render(<Library />)
+  search('zu')
+  const row = screen.getByLabelText('Details for zu').closest('article')!
+  fireEvent.click(within(row).getByLabelText('Favorite'))
+  click('Favorites')
+  const label = (name: string) => screen.getByLabelText('Filter by word class: ' + name)
+  fireEvent.click(label('Preposition'))
+  expect(label('Preposition').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(label('Adverb'))
+  expect(label('Preposition').getAttribute('aria-pressed')).toBe('false')
+  expect(label('Adverb').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByLabelText('Details for zu').getAttribute('aria-expanded')).toBe('false')
+  expect(screen.getByLabelText<HTMLInputElement>('Search words').value).toBe('zu')
+  expect(screen.getByLabelText('Favorites').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(label('Adverb'))
+  expect(label('Adverb').getAttribute('aria-pressed')).toBe('false')
+  expect(rows()).toHaveLength(1)
+})
