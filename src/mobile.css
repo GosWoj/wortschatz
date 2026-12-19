@@ -195,7 +195,7 @@
 }
 .session .rating-bar {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin-top: 14px;
 }
@@ -497,11 +497,12 @@
     margin-top: auto;
     background: var(--bg);
     padding: 12px 0;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 8px;
     z-index: 2;
   }
   .rating-bar .box {
+    padding-inline: 4px;
     height: 57px;
   }
   .session h2 {

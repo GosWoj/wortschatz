@@ -262,3 +262,181 @@
   flex-wrap: wrap;
   gap: 10px;
 }
+
+.flash-body {
+  cursor: pointer;
+  padding: 12px 0 4px;
+  perspective: 900px;
+}
+.flash-face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: clamp(170px, 29vh, 300px);
+  overflow-wrap: anywhere;
+}
+.flash-face.turning {
+  animation: turn-card 0.32s ease-out;
+}
+@keyframes turn-card {
+  from {
+    transform: rotateY(-86deg);
+    opacity: 0.2;
+  }
+  to {
+    transform: rotateY(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flash-face.turning {
+    animation: none;
+  }
+}
+.flash-label,
+.flash-original {
+  color: var(--muted);
+  font-size: 15px;
+}
+.session .flash-face h2 {
+  margin: 18px 0 10px;
+}
+.flash-original {
+  font-size: 18px;
+}
+.flash-turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  border-radius: 24px;
+  padding: 0 18px;
+  background: var(--tint);
+  margin: 12px auto;
+}
+.flash-example {
+  margin-top: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 16px;
+}
+.flash-example small {
+  font-size: 14px;
+}
+.retry-label,
+.accuracy {
+  color: var(--green);
+  font-weight: 700;
+}
+.retry-label {
+  margin: 10px auto 0;
+}
+.guide {
+  margin: 0 auto 16px;
+}
+.guide summary {
+  cursor: pointer;
+  color: var(--green);
+}
+.results .accuracy {
+  display: block;
+  font-size: 38px;
+  margin-top: 12px;
+}
+.study .results p {
+  margin: 8px 0;
+}
+.results .scoreline,
+.results h3 {
+  margin: 18px 0;
+}
+.review-home {
+  display: grid;
+  gap: 16px;
+}
+.review-home section {
+  padding: 22px;
+}
+.review-overview {
+  text-align: center;
+}
+.review-overview > svg {
+  color: var(--green);
+}
+.review-overview h2 {
+  margin: 6px 0;
+}
+.review-overview p {
+  margin: 6px 0 18px;
+  color: var(--muted);
+}
+.review-overview .primary {
+  margin: auto;
+  min-width: 55%;
+}
+.review-size {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-size .switch button {
+  min-width: 48px;
+  min-height: 44px;
+}
+.focus-list button {
+  display: flex;
+  width: 100%;
+  margin-top: 10px;
+  text-align: left;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  min-height: 48px;
+  gap: 10px;
+  padding-top: 10px;
+}
+.focus-list button span {
+  flex: 1;
+}
+.focus-list button b {
+  font-variant-numeric: tabular-nums;
+}
+.focus-list small {
+  font-weight: 450;
+}
+.forecast > div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 16px;
+  text-align: center;
+}
+.forecast span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.forecast strong {
+  display: block;
+  font-size: 18px;
+}
+@media (max-width: 520px) {
+  .review-home section {
+    padding: 16px;
+  }
+  .review-size .switch {
+    width: 100%;
+    display: flex;
+  }
+  .review-size .switch button {
+    flex: 1;
+  }
+  .review-overview .primary {
+    width: 100%;
+  }
+  .flash-body {
+    padding-top: 2px;
+  }
+  .flash-example {
+    font-size: 15px;
+  }
+}

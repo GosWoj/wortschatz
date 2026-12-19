@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
-import { Undo2, CalendarCheck } from 'lucide-react'
+import { Undo2 } from 'lucide-react'
 import {
   classes,
   levels,
@@ -18,6 +18,7 @@ import {
 } from './model.ts'
 import {
   decks,
+  mixed,
   quizzes,
   questions,
   shuffle,
@@ -33,6 +34,11 @@ import { useAnswerViewport } from './useAnswerViewport.ts'
 import { Goal } from './Goal.tsx'
 import { Feedback } from './Feedback.tsx'
 import { encodeSession, readSession, sessionKey, type Undo } from './session.ts'
+
+import { mixedDeck, reviewCard, withRetry, type Focus } from './adaptive.ts'
+import { Flashcard } from './Flashcard'
+import { ReviewHome } from './ReviewHome'
+import { Summary } from './Summary'
 
 export type Selection = { phrases: boolean; items: Item[]; register?: string; newOnly?: boolean }
 type StudyProps = Props & {
@@ -54,10 +60,10 @@ export function Study(props: StudyProps) {
   const modes = sentences
     ? quiz
       ? [...conversions, ...translations]
-      : translations
+      : [...translations, mixed]
     : quiz
       ? quizzes
-      : decks
+      : [...decks, mixed]
   const pref = 'wort-mode-' + (sentences ? 'phrases-' : '') + (quiz ? 'Exercises' : 'Flashcards')
   const [chosen, choose] = useState(() => {
     if (scope) return modes[0]
@@ -67,7 +73,7 @@ export function Study(props: StudyProps) {
       return ''
     }
   })
-  const mode = daily ? decks[0] : modes.includes(chosen) ? chosen : modes[0]
+  const mode = daily ? chosen || 'Due now' : modes.includes(chosen) ? chosen : modes[0]
   const [kind, category] = useState(''),
     [level, levelSet] = useState(''),
     [topic, setTopic] = useState(''),
@@ -91,7 +97,7 @@ export function Study(props: StudyProps) {
   const [saveError, report] = useState(false)
   const [focusMissed, focus] = useState(location.hash === '#missed')
   const missed = useMemo(() => missedItems(p), [p])
-  const recent = useMemo(() => missedItems(p, true), [p])
+  const [hard, setHard] = useState<number[]>([])
   const key = sessionKey(daily)
   useLayoutEffect(() => {
     if (!run) return
@@ -102,12 +108,24 @@ export function Study(props: StudyProps) {
       } else
         localStorage.setItem(
           key,
-          encodeSession({ run, index, answer, shown, score, undo, quiz, sentences, mode, errors }),
+          encodeSession({
+            run,
+            index,
+            answer,
+            shown,
+            score,
+            undo,
+            quiz,
+            sentences,
+            mode,
+            errors,
+            hard,
+          }),
         )
     } catch {
       report(true)
     }
-  }, [run, index, answer, shown, score, undo, quiz, sentences, mode, errors, key])
+  }, [run, index, answer, shown, score, undo, quiz, sentences, mode, errors, hard, key])
   function resume() {
     if (!paused) return
     setQuiz(paused.quiz)
@@ -119,6 +137,7 @@ export function Study(props: StudyProps) {
     reveal(paused.shown)
     points(paused.score)
     miss(paused.errors)
+    setHard(paused.hard ?? [])
     remember(paused.undo)
     pause(null)
     window.scrollTo(0, 0)
@@ -157,35 +176,54 @@ export function Study(props: StudyProps) {
     )
     window.scrollTo(0, 0)
   }
-  function retry() {
-    if (!run) return
-    const cards = errors.map((i) => run[i])
+  function beginReview(items: Item[], focus: Focus) {
+    requestStart(() => {
+      reset()
+      setQuiz(true)
+      choose(focus)
+      start(
+        items.slice(0, size).map((w, i) => {
+          const c = reviewCard(w, p.entries[w.rank], focus, i)
+          return { ...c, choices: shuffle(c.choices) }
+        }),
+      )
+      window.scrollTo(0, 0)
+    })
+  }
+  function retry(cards: Card[]) {
     reset()
     start(cards.map((c) => ({ ...c, choices: shuffle(c.choices) })))
     window.scrollTo(0, 0)
   }
+  const baseMode = mode === mixed ? decks[0] : mode
   const groups = useMemo(
     () =>
-      source
-        .filter(
-          (w) =>
-            daily ||
-            ('german' in w
-              ? !topic || w.topic === topic
-              : (!kind || w.kind.includes(kind)) && (!level || level === w.level)),
-        )
-        .map((w) =>
-          'german' in w ? phraseCards(w, mode, daily ? 'Both' : register) : questions(w, mode),
-        )
-        .filter((group) => group.length),
-    [source, daily, kind, level, topic, register, mode],
+      daily
+        ? []
+        : source
+            .filter((w) =>
+              'german' in w
+                ? !topic || w.topic === topic
+                : (!kind || w.kind.includes(kind)) && (!level || level === w.level),
+            )
+            .map((w) =>
+              'german' in w ? phraseCards(w, baseMode, register) : questions(w, baseMode),
+            )
+            .filter((group) => group.length),
+    [source, daily, kind, level, topic, register, baseMode],
   )
   const card = run?.[index]
-  const converting = quiz && conversions.includes(mode)
-  const compareWording = converting || (quiz && translations.includes(mode))
+  const task = card?.mode ?? mode
+  const secondChance = daily && card?.retryOf !== undefined
+  const firstCount = run?.filter((c) => c.retryOf === undefined).length ?? 0
+  const current = secondChance ? index - firstCount + 1 : index + 1
+  const roundLength = !daily ? run?.length : secondChance ? run!.length - firstCount : firstCount
+  const converting = quiz && conversions.includes(task)
+  const compareWording = converting || (quiz && translations.includes(task))
   const correct = card && accepts(card, answer)
   function reset() {
     miss([])
+    setHard([])
     type('')
     reveal(false)
     remember(null)
@@ -202,10 +240,19 @@ export function Study(props: StudyProps) {
     }
     reset()
     start(
-      (daily ? groups : shuffle(groups)).slice(0, size).map((group) => {
-        const q = shuffle(group)[0]
-        return { ...q, choices: shuffle(q.choices) }
-      }),
+      mode === mixed
+        ? mixedDeck(
+            shuffle(groups)
+              .slice(0, size)
+              .map((group) => group[0].w),
+            register,
+          )
+        : shuffle(groups)
+            .slice(0, size)
+            .map((group) => {
+              const q = shuffle(group)[0]
+              return { ...q, choices: shuffle(q.choices) }
+            }),
     )
     window.scrollTo(0, 0)
   }
@@ -215,21 +262,30 @@ export function Study(props: StudyProps) {
     reveal(true)
     if (quiz && !compareWording) {
       const ok = accepts(card, value)
-      update(review(p, card.w.rank, ok ? 2 : 0))
+      update(
+        review(p, card.w.rank, ok ? 2 : 0, Date.now(), {
+          mode: task,
+          prompt: card.prompt,
+          label: card.label,
+        }),
+      )
       if (ok) points(score + 1)
       else miss([...errors, index])
     }
   }
   function advance(n: number) {
-    if (!card || !shown) return
+    if (!card || !shown || !run) return
     if (!quiz || compareWording) {
       const when = Date.now(),
         id = card.w.rank
       if (!quiz) remember({ id, previous: p.entries[id], when })
       if (n === 0) miss([...errors, index])
       if (compareWording && n > 0) points(score + 1)
-      update(review(p, id, n, when))
+      if (!quiz && n === 1) setHard([...hard, index])
+      update(review(p, id, n, when, { mode: task, prompt: card.prompt, label: card.label }))
     }
+    const failed = compareWording ? n === 0 : errors.includes(index)
+    if ((!quiz && n < 2) || (daily && failed)) start(withRetry(run, index, daily))
     type('')
     reveal(false)
     move(index + 1)
@@ -239,6 +295,8 @@ export function Study(props: StudyProps) {
     if (!undo) return
     update(undoReview(p, undo.id, undo.previous, undo.when))
     miss(errors.filter((i) => i !== index - 1))
+    setHard(hard.filter((i) => i !== index - 1))
+    if (run) start(run.filter((c) => c.retryOf !== index - 1))
     move(index - 1)
     remember(null)
     type('')
@@ -256,11 +314,11 @@ export function Study(props: StudyProps) {
         document.querySelector('dialog[open]')
       )
         return
-      if (!quiz && shown && /^[1-4]$/.test(e.key)) advance(+e.key - 1)
+      if (!quiz && shown && /^[1-3]$/.test(e.key)) advance(+e.key - 1)
       if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault()
-        if (!shown && !quiz) submit('')
+        if (!quiz) reveal(!shown)
         else if (shown && (!compareWording || correct)) advance(2)
       }
     }
@@ -321,7 +379,7 @@ export function Study(props: StudyProps) {
       {!run && paused && (
         <div className="panel resume">
           <div>
-            <strong>Paused {paused.quiz ? 'exercise' : daily ? 'review' : 'flashcards'}</strong>
+            <strong>Paused {daily ? 'review' : paused.quiz ? 'exercise' : 'flashcards'}</strong>
             <small>
               {paused.mode} · {paused.index + 1} of {paused.run.length}
             </small>
@@ -332,41 +390,17 @@ export function Study(props: StudyProps) {
           <button onClick={discard}>Discard</button>
         </div>
       )}
-      {!run && daily && recent.length > 0 && (
-        <div className="panel resume">
-          <div>
-            <strong>{recent.length} missed on the last attempt</strong>
-            <small>
-              {recent
-                .slice(0, 3)
-                .map((w) => w.de)
-                .join(' · ')}
-              {recent.length > 3 ? ' …' : ''}
-            </small>
-            <small>Retry as flashcards now or wait for the scheduled review.</small>
-          </div>
-          <button className="box" onClick={() => requestStart(() => practiceMisses(recent))}>
-            Retry now
-          </button>
-        </div>
-      )}
-      {!run && daily && !due.length ? (
-        <div className="panel block center caught">
-          <CalendarCheck size={36} />
-          <h2>No scheduled reviews due</h2>
-          <p>
-            {next
-              ? 'Next review · ' +
-                new Date(next).toLocaleString(undefined, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })
-              : 'Rate a flashcard or finish an exercise to schedule your first review.'}
-          </p>
-          <button className="primary" onClick={props.learn}>
-            Learn new words
-          </button>
-        </div>
+      {!run && daily ? (
+        <ReviewHome
+          p={p}
+          due={due}
+          next={next}
+          learn={props.learn}
+          begin={beginReview}
+          sizes={sizes}
+          size={size}
+          resize={resize}
+        />
       ) : !run ? (
         <div className="panel block setup">
           {!daily && (
@@ -428,6 +462,9 @@ export function Study(props: StudyProps) {
                       all={false}
                     />
                   </div>
+                  {mode === mixed && (
+                    <small>Alternate between German → English and English → German.</small>
+                  )}
                   {subset && (
                     <p>
                       {subset.newOnly
@@ -485,7 +522,7 @@ export function Study(props: StudyProps) {
               )}
             </>
           )}
-          {daily && <p>{due.length} due · Oldest reviews first</p>}
+
           {total > 0 ? (
             <>
               <h3>Session length</h3>
@@ -520,32 +557,7 @@ export function Study(props: StudyProps) {
         </div>
       ) : !card ? (
         <div className="panel block center">
-          <h2>Session complete</h2>
-          <p>{quiz ? score + ' of ' + run.length + ' correct' : run.length + ' reviewed'}</p>
-          {errors.length > 0 && (
-            <div className="results">
-              <div className="scoreline">
-                <span className="correct">{run.length - errors.length} correct</span>
-                <span className="incorrect">{errors.length} missed</span>
-              </div>
-              {errors.map((i) => (
-                <div key={i} className="missed-answer">
-                  <b>
-                    {run[i].prompt !== run[i].w.de &&
-                      (run[i].solution ?? run[i].answer) !== run[i].w.de && (
-                        <small>{run[i].w.de}</small>
-                      )}
-                    {run[i].prompt}
-                  </b>
-                  <span>{run[i].solution ?? run[i].answer}</span>
-                </div>
-              ))}
-              <button className="primary" onClick={retry}>
-                Retry {errors.length} missed
-              </button>
-              <small>Missed items are scheduled for review 10 minutes after each attempt.</small>
-            </div>
-          )}
+          <Summary run={run} errors={errors} hard={hard} quiz={quiz} daily={daily} retry={retry} />
           {undoButton}
           <button className="box back" onClick={reset}>
             Back to {title.toLowerCase()}
@@ -555,102 +567,101 @@ export function Study(props: StudyProps) {
         <div key={index} className="session">
           <div className="panel block center">
             <div className="between">
-              {index + 1} / {run.length} · {'level' in card.w ? card.w.level : 'Phrase'}
+              {current} / {roundLength} · {'level' in card.w ? card.w.level : 'Phrase'}
               {undoButton}
               <Favorite {...controls(props, card.w)} />
             </div>
-            <progress aria-label="Current question" value={index + 1} max={run.length} />
-            <p>{card.label}</p>
-            <h2>
-              {card.prompt}{' '}
-              {((!quiz && mode === decks[0]) || card.prompt === card.speak || converting) && (
-                <Sound value={converting ? card.prompt : card.speak} />
-              )}
-            </h2>
-            {!shown ? (
-              quiz ? (
-                card.choices.length ? (
-                  <div className="choices">
-                    {card.choices.map((x) => (
-                      <button key={x} className="box" onClick={() => submit(x)}>
-                        {x}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <form
-                    ref={answerForm}
-                    onSubmit={(e) => {
-                      e.preventDefault()
-                      submit(answer)
-                    }}
-                  >
-                    <input
-                      autoFocus
-                      required
-                      aria-label="Your answer"
-                      enterKeyHint="done"
-                      autoCorrect="off"
-                      lang={mode === decks[0] ? 'en' : 'de'}
-                      spellCheck={false}
-                      placeholder="Your answer"
-                      autoComplete="off"
-                      value={answer}
-                      onChange={(e) => type(e.target.value)}
-                    />
-                    <button className="primary" disabled={!answer.trim()}>
-                      Check answer
-                    </button>
-                  </form>
-                )
-              ) : (
-                <button className="primary" onClick={() => submit('')}>
-                  Reveal answer
-                </button>
-              )
+            <progress aria-label="Current question" value={current} max={roundLength} />
+            {card.retryOf !== undefined && (
+              <div className="retry-label">{daily ? 'Second chance' : 'Try again'}</div>
+            )}
+            {!quiz ? (
+              <Flashcard
+                card={card}
+                english={task === decks[0]}
+                shown={shown}
+                flip={() => reveal(!shown)}
+              />
             ) : (
-              <div aria-live="polite">
-                {quiz ? (
-                  <Feedback
-                    card={card}
-                    answer={answer}
-                    correct={!!correct}
-                    compare={compareWording && !correct}
-                    english={mode === decks[0]}
-                  />
-                ) : (
-                  <h3>
-                    {card.solution ?? card.answer}{' '}
-                    <Sound
-                      value={mode === decks[0] ? card.answer : card.speak}
-                      lang={mode === decks[0] ? 'en' : 'de'}
-                    />
-                  </h3>
-                )}
-                {card.explain && <p>{card.explain}</p>}
-                {!quiz && 'phrase' in card.w && card.w.phrase && (
-                  <p>
-                    {card.w.phrase} <Sound value={card.w.phrase.split(' = ')[0]} />
-                  </p>
-                )}
-                {quiz &&
-                  (compareWording && !correct ? (
+              <>
+                <p>{card.label}</p>
+                <h2>
+                  {card.prompt}{' '}
+                  {(card.prompt === card.speak || converting) && <Sound value={card.prompt} />}
+                </h2>
+                {daily &&
+                  !shown &&
+                  card.choices.length === 0 &&
+                  (p.entries[card.w.rank]?.skills?.find((s) => s.mode === task)?.misses ?? 0) >=
+                    2 && (
+                    <details className="guide">
+                      <summary>Show a hint</summary>Starts with “{card.answer.slice(0, 1)}…”
+                    </details>
+                  )}
+                {!shown ? (
+                  card.choices.length ? (
                     <div className="choices">
-                      <button className="box" onClick={() => advance(0)}>
-                        Needs work
-                      </button>
-                      <button className="primary" onClick={() => advance(2)}>
-                        My answer is equivalent
-                      </button>
+                      {card.choices.map((x) => (
+                        <button key={x} className="box" onClick={() => submit(x)}>
+                          {x}
+                        </button>
+                      ))}
                     </div>
                   ) : (
-                    <button autoFocus className="primary" onClick={() => advance(2)}>
-                      Continue
-                    </button>
-                  ))}
-              </div>
+                    <form
+                      ref={answerForm}
+                      onSubmit={(e) => {
+                        e.preventDefault()
+                        submit(answer)
+                      }}
+                    >
+                      <input
+                        autoFocus
+                        required
+                        aria-label="Your answer"
+                        enterKeyHint="done"
+                        autoCorrect="off"
+                        lang={task === decks[0] ? 'en' : 'de'}
+                        spellCheck={false}
+                        placeholder="Your answer"
+                        autoComplete="off"
+                        value={answer}
+                        onChange={(e) => type(e.target.value)}
+                      />
+                      <button className="primary" disabled={!answer.trim()}>
+                        Check answer
+                      </button>
+                    </form>
+                  )
+                ) : (
+                  <div aria-live="polite">
+                    <Feedback
+                      card={card}
+                      answer={answer}
+                      correct={!!correct}
+                      compare={compareWording && !correct}
+                      english={task === decks[0]}
+                    />
+                    {card.explain && <p>{card.explain}</p>}
+                    {compareWording && !correct ? (
+                      <div className="choices">
+                        <button className="box" onClick={() => advance(0)}>
+                          Needs work
+                        </button>
+                        <button className="primary" onClick={() => advance(2)}>
+                          My answer is equivalent
+                        </button>
+                      </div>
+                    ) : (
+                      <button autoFocus className="primary" onClick={() => advance(2)}>
+                        Continue
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
             )}
-            {!quiz && <p className="wide">Space to reveal or rate Good · 1–4 to rate</p>}
+            {!quiz && <small className="wide">Space to flip · 1–3 to rate the answer</small>}
           </div>
           {!quiz && shown && (
             <div className="rating-bar">

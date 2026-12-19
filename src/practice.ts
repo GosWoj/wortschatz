@@ -11,6 +11,7 @@ export const decks = [
   'Prepositions and cases',
 ]
 export const translations = decks.slice(0, 2)
+export const mixed = 'Mixed directions'
 export const singular = 'Plural → Singular'
 export const quizzes = [
   'Articles and plurals',
@@ -22,6 +23,8 @@ export const quizzes = [
   singular,
 ]
 export type Card = {
+  mode?: string
+  retryOf?: number
   w: Item
   label: string
   prompt: string
@@ -51,9 +54,11 @@ export function questions(w: Word, mode: string) {
     speak = w.de,
     accepted = [answer],
     solution = answer,
+    skill = mode,
   ) {
     result.push({
       w,
+      mode: skill,
       label,
       prompt,
       answer,
@@ -85,6 +90,7 @@ export function questions(w: Word, mode: string) {
         noun,
         [w.article],
         noun,
+        decks[2],
       )
     if (
       [decks[3], quizzes[0], 'Singular → Plural', singular].includes(mode) &&
@@ -105,6 +111,7 @@ export function questions(w: Word, mode: string) {
           forms.map((f) => 'die ' + f).join(', '),
           forms.flatMap((f) => [f, 'die ' + f]),
           forms.map((f) => 'die ' + f).join(' / '),
+          decks[3],
         )
       if (mode === singular || mode === quizzes[0]) {
         const nouns = w.de.split(' / ').filter((s) => s.startsWith(w.article + ' '))
@@ -117,6 +124,9 @@ export function questions(w: Word, mode: string) {
             [],
             w.note,
             target,
+            [target],
+            target,
+            singular,
           )
         })
       }
@@ -230,7 +240,7 @@ export function accepts(card: Card, s: string) {
 
 export const conversions = ['Informal → Formal', 'Formal → Informal']
 export function phraseCards(w: Phrase, mode: string, register: string): Card[] {
-  const base = { w, choices: [], explain: w.note ?? '' }
+  const base = { w, mode, choices: [], explain: w.note ?? '' }
   if (conversions.includes(mode)) {
     if (!w.german.formal) return []
     const [prompt, answer] =

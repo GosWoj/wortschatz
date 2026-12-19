@@ -12,6 +12,7 @@ export type Session = {
   quiz: boolean
   sentences: boolean
   mode: string
+  hard?: number[]
   errors: number[]
 }
 export function encodeSession(session: Session) {
@@ -23,10 +24,13 @@ export function decodeSession(raw: string | null): Session | null {
     const s = JSON.parse(raw)
     if (
       !Array.isArray(s.run) ||
-      s.run.length > 50 ||
+      s.run.length > 100 ||
       !Number.isInteger(s.index) ||
       s.index < 0 ||
       s.index >= s.run.length ||
+      (s.hard !== undefined &&
+        (!Array.isArray(s.hard) ||
+          s.hard.some((i: number) => !Number.isInteger(i) || i < 0 || i >= s.index))) ||
       !Array.isArray(s.errors) ||
       s.errors.some((i: number) => !Number.isInteger(i) || i < 0 || i > s.index) ||
       (s.undo && (s.index === 0 || s.run[s.index - 1]?.w !== s.undo.id)) ||
@@ -38,9 +42,14 @@ export function decodeSession(raw: string | null): Session | null {
       !Number.isInteger(s.score)
     )
       return null
-    for (const card of s.run) {
+    for (const [i, card] of s.run.entries()) {
       if (
         !byId.has(card.w) ||
+        (card.retryOf !== undefined &&
+          (!Number.isInteger(card.retryOf) ||
+            card.retryOf < 0 ||
+            card.retryOf >= i ||
+            s.run[card.retryOf].w.rank !== card.w)) ||
         !Array.isArray(card.choices) ||
         !Array.isArray(card.accepted) ||
         typeof card.prompt !== 'string' ||

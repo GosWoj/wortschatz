@@ -17,7 +17,7 @@ export const byId = new Map(catalogue.map((item) => [item.rank, item]))
 export const situations = [...new Set(phrases.map((p) => p.topic))]
 export const registers = ['Both', 'Informal', 'Formal']
 export const statuses = ['Not learned', 'Learning', 'Mastered']
-export const ratings = ['Again', 'Hard', 'Good', 'Easy']
+export const ratings = ['Again', 'Hard', 'Got it']
 export const blank = {
   status: statuses[0],
   favorite: false,
@@ -28,7 +28,15 @@ export const blank = {
   next: 0,
   interval: 0,
 }
-export type Entry = typeof blank
+export type Skill = {
+  mode: string
+  prompt: string
+  label?: string
+  rating: number
+  misses: number
+  last: number
+}
+export type Entry = typeof blank & { skills?: Skill[] }
 export type Progress = {
   version: 1
   target?: number
@@ -62,10 +70,16 @@ export function delayLabel(days: number) {
   if (days < 1) return Math.round(days * 24) + ' hr'
   return Number(days.toFixed(1)) + ' d'
 }
-export function review(p: Progress, id: number, rating: number, now = Date.now()): Progress {
+export function review(
+  p: Progress,
+  id: number,
+  rating: number,
+  now = Date.now(),
+  task?: Pick<Skill, 'mode' | 'prompt' | 'label'>,
+): Progress {
   const e = p.entries[id] ?? blank
   const days = intervalDays(e, rating)
-  const entry = {
+  const entry: Entry = {
     ...e,
     status: statuses[days >= 21 ? 2 : 1],
     reviews: e.reviews + 1,
@@ -74,6 +88,26 @@ export function review(p: Progress, id: number, rating: number, now = Date.now()
     last: now,
     next: Math.round(now + days * day),
     interval: days,
+  }
+  if (task) {
+    const skills = e.skills ?? []
+    const previous = skills.find((s) => s.mode === task.mode)
+    const result = {
+      mode: task.mode,
+      prompt: task.prompt,
+      ...(task.label && { label: task.label }),
+      rating,
+      misses: (previous?.misses ?? 0) + Number(rating === 0),
+      last: now,
+    }
+    entry.skills = [result, ...skills.filter((s) => s.mode !== task.mode)]
+    // A correct answer in another skill must not postpone a missed one.
+    for (const skill of entry.skills.slice(1)) {
+      if (skill.rating === 0) {
+        entry.status = statuses[1]
+        entry.next = Math.min(entry.next, skill.last + 600000)
+      }
+    }
   }
   const key = dateKey(now)
   return {
@@ -100,6 +134,19 @@ export function parseBackup(raw: string): Progress {
       e.next > 8.64e15 ||
       e.last > 8.64e15 ||
       e.correct + e.incorrect !== e.reviews ||
+      (e.skills !== undefined &&
+        (!Array.isArray(e.skills) ||
+          e.skills.length > 32 ||
+          e.skills.some(
+            (s) =>
+              !s ||
+              typeof s.mode !== 'string' ||
+              typeof s.prompt !== 'string' ||
+              (s.label !== undefined && typeof s.label !== 'string') ||
+              !count(s.last) ||
+              !count(s.misses) ||
+              ![0, 1, 2].includes(s.rating),
+          ))) ||
       !Number.isFinite(e.interval) ||
       e.interval < 0 ||
       e.interval > 365

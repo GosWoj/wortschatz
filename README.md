@@ -53,9 +53,10 @@ Choose **Cards** for larger German words, **List** for a table or **Compact** fo
 - **Phrases** groups 150 everyday expressions into ten situations. 60 have separate informal and formal versions, and 90 use the same wording for both. Choose informal, formal or both forms. Shared wording appears in all three views. The formality filter separates paired and shared entries. Related vocabulary opens words from the workbook.
 - **Practice** includes flashcards and exercises for both collections. Choose a session of 5, 10, 20 or 50 items, limited by the number available. Ratings preview the time until the next review. Undo restores the previous schedule and review counts for the last card, even at the end of the session.
 - In **Exercises**, type translations in either direction for words or phrases, or switch between formal and informal German. Compare a different answer with the example before marking it equivalent or in need of work.
-- On desktop, Space reveals a flashcard, then 1–4 rate it. Space also submits Good after reveal. When a button has keyboard focus, Space activates that button.
+- Tap the card or press Space to flip either way. Audio buttons play sound without flipping. Choose **Mixed directions** to alternate between German and English prompts. Cards show examples when available. `src/exampleTranslations.json` pairs workbook sentences with English translations.
+- Rate the answer with **Again** (1), **Hard** (2) or **Got it** (3). Again and Hard bring the card back once after up to three other cards. The summary shows first-try accuracy and which difficult items you recovered.
 - Word exercises use workbook forms and examples. For typed plurals you can include *die*. **Plural → Singular** requires the article, for example *die Fälle* → *der Fall*. The checker accepts listed alternatives and ignores case and extra spaces. Sentence gaps ask for the workbook wording. Missing comparisons, plural-only entries and ambiguous articles are excluded from the corresponding drills.
-- **Review** takes due words and phrases in due-date order and uses German-to-English recall. When nothing is due, it shows the next review time if scheduled and offers new words.
+- **Review** offers due items, a seven-day forecast and four optional groups. **Previous mistakes**, **Difficult words**, **Grammar** and **Everyday phrases** can include items due later. Review prioritises missed skills, then varies the exercises. Repeated mistakes can unlock hints. Missed questions get one second chance after the first round.
 - Pronunciation requires an available German system voice. Install one in the operating system if needed. The browser may use an online voice.
 
 ## Continuing a session
@@ -63,11 +64,11 @@ Choose **Cards** for larger German words, **List** for a table or **Compact** fo
 - Practice and Review each save one unfinished session in this browser. Use **Pause** or leave the page, then choose **Resume** to return to the same question. A graded answer stays graded. **Discard** removes the session without deleting completed reviews.
 - Words and Phrases remember their filters, search and place in the list independently. **Reset all** clears that collection’s filters and search. Select **Not learned only** to hide both Learning and Mastered. Change the word layout in Appearance.
 - **Progress → Edit goal** changes the default of 20 answers a day. Each graded answer and flashcard rating counts, including retries. Undo reverses the count. The day changes at local midnight.
-- After an exercise, retry the same missed questions immediately. Review allows early flashcard practice for items missed on their latest attempt. Scheduled reviews still follow the intervals below. **Frequently missed** in Practice orders words and phrases by total misses, with recent attempts first.
+- Retry outstanding mistakes from the summary. **Frequently missed** in Practice orders words and phrases by total misses, with recent attempts first.
 
 ## Scheduling and storage
 
-All modes share one record per word or phrase. Informal and formal versions share a schedule. Again counts as a miss and schedules a retry in 10 minutes. Hard counts as correct and uses 60% of the previous interval with a 12-hour minimum. Good doubles it with a one-day minimum. Easy triples it with a four-day minimum. Intervals cap at 365 days. Exercises record Good or Again when graded.
+All modes share one schedule per word or phrase. Again counts as a miss and schedules review in 10 minutes. Hard counts as remembered and uses 60% of the previous interval with a 12-hour minimum. Got it doubles the interval with a one-day minimum. Intervals cap at 365 days. Exercises record Got it or Again. Success in one skill cannot delay a missed skill on the same item. Older records keep their schedules and start tracking individual skills on the next answer.
 
 Intervals of 21 days or longer count as mastered. A manual change to Learning schedules immediate review. Mastered schedules 30 days. Not learned clears the schedule. Manual changes preserve review history. Studied counts ranks with a review or an active status. Accuracy counts correct answers across all reviews. A word with multiple classes contributes to each relevant class. Daily counts use local dates.
 
