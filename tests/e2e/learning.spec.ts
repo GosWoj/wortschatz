@@ -102,7 +102,11 @@ async function scrollDown(page: Page) {
   }
 }
 async function scrollToControl(target: Locator) {
-  await target.waitFor()
+  // Chromium can return an empty rectangle during navigation. A zero bottom
+  // would incorrectly skip scrolling to a control below the viewport.
+  await expect
+    .poll(() => target.evaluate((el) => el.getBoundingClientRect().height))
+    .toBeGreaterThan(0)
   for (let i = 0; i < 12; i++) {
     if (await target.evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight - 80)) break
     await scrollDown(target.page())
@@ -459,8 +463,6 @@ test('flip the card in both directions and recover a difficult word after resumi
 }) => {
   await typeText(page.getByLabel('Search words'), 'der Fall')
   await press(button(page, /^Practice/))
-  // Navigation resets the previous list scroll after mounting Practice.
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await scrollToControl(button(page, 'Start practice'))
   await tapHere(button(page, 'Start practice'))
   await tapHere(page.getByText('der Fall', { exact: true }))
