@@ -207,17 +207,7 @@ const index = words.map((w) =>
     w.de,
     w.en,
     w.plural,
-    ...w.verbs.flatMap((v) => [
-      v.verb,
-      ...v.forms,
-      // Perfekt normally ends in the participle. Index the finite past verb
-      // only with a known subject, avoiding auxiliary matches across the deck.
-      v.lines[0]
-        .replace(/[.!?]$/, '')
-        .split(' ')
-        .at(-1),
-      v.lines[1].startsWith('Ich ') ? v.lines[1].split(' ')[1] : '',
-    ]),
+    ...w.verbs.flatMap((v) => [v.verb, ...v.forms, ...v.pastForms, v.participle]),
     w.comparison?.comparative,
     w.comparison?.superlative,
   ]

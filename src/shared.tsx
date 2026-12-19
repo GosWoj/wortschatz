@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Volume2, Star, ChevronDown } from 'lucide-react'
 import { blank, statuses, mark, type Item, type Word, type Progress, type Entry } from './model.ts'
-import { persons, tenses } from './practice.ts'
+import { conjugate } from './conjugation.ts'
+import { persons } from './practice.ts'
 export type Props = { p: Progress; update: (p: Progress) => void }
 export function Sound({ value, lang = 'de' }: { value: string; lang?: 'de' | 'en' }) {
   const [warning, set] = useState(false)
@@ -122,12 +123,10 @@ export function DetailSection({
 
 export function Details({
   w,
-  e,
   translated,
   collapsible = false,
 }: {
   w: Word
-  e: Entry
   translated: boolean
   collapsible?: boolean
 }) {
@@ -181,41 +180,50 @@ export function Details({
           {translated && c.note && <p>{c.note}</p>}
         </>
       )}
-      {w.verbs.map((v) => (
-        <section key={v.verb}>
-          {w.verbs.length > 1 || w.de !== v.verb ? (
-            <h3>
-              {v.verb} <Sound value={v.verb} /> {translated && ' · ' + v.en}
-            </h3>
-          ) : null}
-          <p className="pattern">
-            <b>{v.kind}</b>
-            <br />
-            {translated ? v.pattern : v.pattern.replace(/\s*\([^)]*\)/g, '')}
-          </p>
-          <DetailSection title="Present tense" collapsible={collapsible}>
-            <dl className="forms">
-              {v.forms.map((f, i) => (
-                <div key={i}>
-                  <dt>{persons[i]}</dt>
-                  <dd lang="de">{f}</dd>
+      {w.verbs.map((v) => {
+        const tenses = conjugate(v)
+        return (
+          <section key={v.verb}>
+            {w.verbs.length > 1 || w.de !== v.verb ? (
+              <h3>
+                {v.verb} <Sound value={v.verb} /> {translated && ' · ' + v.en}
+              </h3>
+            ) : null}
+            <p className="pattern">
+              <b>{v.kind}</b>
+              <br />
+              {translated ? v.pattern : v.pattern.replace(/\s*\([^)]*\)/g, '')}
+            </p>
+            {tenses.map(({ name, forms }) => (
+              <DetailSection
+                key={name}
+                title={name === 'Perfekt' ? name + ' · ' + v.auxiliary : name}
+                collapsible={collapsible}
+              >
+                <dl className="forms" lang="de">
+                  {forms.map((form, i) => (
+                    <div key={persons[i]}>
+                      <dt>{persons[i]}</dt>
+                      <dd>{form}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </DetailSection>
+            ))}
+            <DetailSection title="Example sentences" collapsible={collapsible}>
+              {tenses.map(({ name, example }) => (
+                <div className="example" key={name}>
+                  <div>
+                    <b>{name}</b>
+                    <span lang="de">{example}</span>
+                  </div>
+                  <Sound value={example} />
                 </div>
               ))}
-            </dl>
-          </DetailSection>
-          <DetailSection title="Other tenses and examples" collapsible={collapsible}>
-            {v.lines.map((s, i) => (
-              <div className="example" key={i}>
-                <div>
-                  <b>{tenses[i]}</b>
-                  <span lang="de">{s}</span>
-                </div>
-                <Sound value={s} />
-              </div>
-            ))}
-          </DetailSection>
-        </section>
-      ))}
+            </DetailSection>
+          </section>
+        )
+      })}
       {w.phrase && (
         <DetailSection title="Common expressions" collapsible={collapsible}>
           <div className="example">
@@ -230,27 +238,6 @@ export function Details({
       {translated && w.note && (
         <DetailSection title="Usage" collapsible={collapsible}>
           <p>{w.note}</p>
-        </DetailSection>
-      )}
-      {(collapsible || e.reviews > 0 || e.next > 0) && (
-        <DetailSection title="Learning history" collapsible={collapsible}>
-          <p>
-            {e.status} ·{' '}
-            {e.reviews === 0
-              ? 'No reviews yet'
-              : e.reviews === 1
-                ? '1 review'
-                : e.reviews + ' reviews'}
-          </p>
-          {e.reviews > 0 && (
-            <>
-              <p>
-                {e.correct} correct · {e.incorrect} missed
-              </p>
-              <small>Last reviewed {new Date(e.last).toLocaleString()}</small>
-            </>
-          )}
-          {e.next > 0 && <small>Next review {new Date(e.next).toLocaleString()}</small>}
         </DetailSection>
       )}
     </div>

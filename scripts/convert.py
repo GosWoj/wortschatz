@@ -50,6 +50,45 @@ def rows(name, headers):
     check(columns, f'{name}: no header')
 
 
+# The workbook uses matching singular subjects across each set of three
+# examples. Extract the inflected past form, including irregular stems,
+# rather than guessing it from the infinitive.
+modal_participles = {
+    'können': 'gekonnt', 'müssen': 'gemusst', 'sollen': 'gesollt',
+    'wollen': 'gewollt', 'dürfen': 'gedurft',
+}
+
+
+def tense_data(verb, forms, lines):
+    perfect, past, future = lines
+    match = re.fullmatch(r'(.+?) (habe|bin|hat|ist) (.+)\.', perfect)
+    check(match, f'Check Perfekt for {verb}')
+    subject, finite, complement = match.groups()
+    person = 0 if subject == 'Ich' else 2
+    prefix = subject + ' '
+    check(past.startswith(prefix) and future.startswith(prefix + ('werde ' if person == 0 else 'wird ')),
+          f'Check subjects for {verb}')
+    stem, _, rest = past[len(prefix):].removesuffix('.').partition(' ')
+    present = prefix + forms[person].split()[0] + (' ' + rest if rest else '') + '.'
+    reflexive = verb.startswith('sich ')
+    particle = '' if reflexive else forms[0].partition(' ')[2]
+    check(not particle or rest.endswith(' ' + particle), f'Check separable prefix for {verb}')
+    auxiliary = 'sein' if finite in ('bin', 'ist') else 'haben'
+    # With a dependent infinitive the example uses the Ersatzinfinitiv.
+    # The standalone table needs the ordinary participle instead.
+    participle = modal_participles.get(verb, complement.split()[-1])
+    if stem.endswith('e'):
+        endings = ['', 'st', '', 'n', 't', 'n']
+    else:
+        du = 'est' if stem.endswith(('d', 't', 's', 'ß')) else 'st'
+        ihr = 'et' if stem.endswith(('d', 't')) else 't'
+        endings = ['', du, '', 'en', ihr, 'en']
+    past_forms = [(stem + ending + ' ' + form.partition(' ')[2]).strip()
+                  for ending, form in zip(endings, forms)]
+    return dict(presentExample=present, auxiliary=auxiliary, participle=participle,
+                pastForms=past_forms)
+
+
 words = {}
 for rank, de, en, kind, article, plural, level, topic, phrase, note in rows('Vocabulary', [
         'German', 'English', 'Word class', 'Noun article', 'Plural (noun)', 'CEFR (est.)',
@@ -68,8 +107,9 @@ for rank, verb, en, *forms, kind, pattern in rows('Present tense', [
         'Verb type', 'Grammar / case pattern']):
     word = words[rank]
     check('Verb' in word['kind'] and verb and all(forms), f'Invalid verb {rank}')
+    lines = examples.pop((rank, verb))
     word['verbs'].append(dict(verb=verb, en=en, forms=forms, kind=kind, pattern=pattern,
-                              lines=examples.pop((rank, verb))))
+                              lines=lines, **tense_data(verb, forms, lines)))
 check(not examples, 'Unmatched tense examples')
 for rank, positive, en, comparative, superlative, note in rows('Comparisons', [
         'Positive / entry', 'English', 'Comparative', 'Superlative', 'Usage note']):

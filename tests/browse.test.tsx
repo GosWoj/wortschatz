@@ -192,3 +192,18 @@ test('each class on a multi-class word filters independently and retains search 
   expect(label('Adverb').getAttribute('aria-pressed')).toBe('false')
   expect(rows()).toHaveLength(1)
 })
+
+test('word details omit history and show four tense tables and spoken examples', () => {
+  render(<Library />)
+  search('gehen')
+  click('Details for gehen')
+  const details = screen.getByLabelText('Details for gehen').closest('article')!
+  expect(details.querySelectorAll('dl.forms')).toHaveLength(4)
+  expect(details.querySelectorAll('dl.forms dd')).toHaveLength(24)
+  expect(within(details).getByText('Perfekt · sein')).toBeTruthy()
+  expect(within(details).getByText('Ich gehe nach Hause.')).toBeTruthy()
+  expect(within(details).queryByText('Learning history')).toBeNull()
+  search('der Fall')
+  click('Details for der Fall')
+  expect(screen.queryByText('Learning history')).toBeNull()
+})

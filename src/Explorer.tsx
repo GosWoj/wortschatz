@@ -134,11 +134,10 @@ export function Explorer(props: Props & BrowseProps) {
               </div>
               {visible &&
                 (props.display.detail === 'Inline' ? (
-                  <Details collapsible w={displayWord} e={c.entry} translated={translated} />
+                  <Details collapsible w={displayWord} translated={translated} />
                 ) : (
                   <WordPanel
                     word={displayWord}
-                    entry={c.entry}
                     translated={translated}
                     hidden={hidden}
                     toggle={() => reveal(translated ? null : w.rank)}

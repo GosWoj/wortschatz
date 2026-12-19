@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Palette, X, Check, PanelRight, Rows2 } from 'lucide-react'
 import { details, palettes, layouts, type Display } from './display.ts'
-import type { Word, Entry } from './model.ts'
+import type { Word } from './model.ts'
 import { Details, Sound } from './shared.tsx'
 
 export function Appearance({ display: d }: { display: Display }) {
@@ -90,14 +90,12 @@ export function Appearance({ display: d }: { display: Display }) {
 
 export function WordPanel({
   word,
-  entry,
   translated,
   hidden,
   toggle,
   close,
 }: {
   word: Word
-  entry: Entry
   translated: boolean
   hidden: boolean
   toggle: () => void
@@ -137,7 +135,7 @@ export function WordPanel({
             </button>
           )}
         </div>
-        <Details w={word} e={entry} translated={translated} />
+        <Details w={word} translated={translated} />
       </div>
     </dialog>
   )

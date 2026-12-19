@@ -308,3 +308,28 @@ html:has(dialog[open]) {
 article > .details:has(.word-section) {
   padding-bottom: 6px;
 }
+
+/* Keep longer compound forms together in narrow cards and side panels. */
+@container (max-width: 420px) {
+  .details dl.forms {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .details dl.forms > div {
+    display: grid;
+    grid-template-columns: 5em minmax(0, 1fr);
+    gap: 8px;
+    align-items: baseline;
+    padding: 9px 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  .details dl.forms > div + div {
+    border-top: 1px solid var(--line);
+  }
+  .details dl.forms dd {
+    overflow-wrap: anywhere;
+  }
+}

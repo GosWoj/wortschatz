@@ -530,3 +530,30 @@ test('review lets learners choose formal phrase mistakes even before they are du
   await expect(page.getByText('100%', { exact: true })).toBeVisible()
   await expect(page.getByText('2 / 20 answers')).toBeVisible()
 })
+
+test('expand a verb, compare tenses and reach all four spoken examples', async ({ page }) => {
+  await typeText(page.getByLabel('Search words'), 'anfangen')
+  await press(button(page, 'Details for anfangen'))
+  const details = page.locator('article').filter({ has: button(page, 'Details for anfangen') })
+  await expect(details.getByText('Learning history')).toHaveCount(0)
+  for (const [name, form] of [
+    ['Präsens', 'fängst an'],
+    ['Perfekt · haben', 'hast angefangen'],
+    ['Präteritum', 'fingst an'],
+    ['Futur I', 'wirst anfangen'],
+  ]) {
+    const summary = details.locator('summary').filter({ hasText: name })
+    await press(summary)
+    await expect(details.getByText(form, { exact: true })).toBeVisible()
+    await fits(page)
+    await press(summary)
+    await expect(details.getByText(form, { exact: true })).toBeHidden()
+  }
+  await press(details.getByText('Example sentences'))
+  const examples = details.locator('.example').filter({ has: page.locator('b') })
+  await expect(examples).toHaveCount(4)
+  await expect(examples.first()).toContainText('Ich fange mit der Arbeit an.')
+  for (const example of await examples.all())
+    await expect(example.getByRole('button', { name: /Pronounce/ })).toBeVisible()
+  await fits(page)
+})
