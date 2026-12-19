@@ -39,7 +39,7 @@ npm run test:e2e
 
 Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. Each test uses fresh browser storage. The suite covers browsing, saved filters, practice, review, goals and backup recovery in desktop Chromium, iPhone 13 emulation in WebKit and Pixel 5 emulation in Chromium. To run one profile, append `-- --project=desktop`, `-- --project=mobile` or `-- --project=android` to the test command.
 
-The tests use wheel input on desktop, touch swipes on Android and incremental scrolling in mobile WebKit. They check that the native dropdown opens before keyboard selection and that tapping Import opens the file chooser. A reduced viewport simulates the keyboard. The speech test checks the requested German text and voice and the missing-voice warning. Use physical devices to confirm audio quality and native keyboard and picker behaviour.
+The tests use wheel input on desktop, touch swipes on Android and incremental scrolling in mobile WebKit. They check that a real tap or click reaches the dropdown, verify its open state where the browser exposes it, and select with the keyboard. Tapping Import must open the file chooser. A reduced viewport simulates the keyboard. The speech test checks the requested German text and voice and the missing-voice warning. Use physical devices to confirm audio quality and native keyboard and picker behaviour.
 
 Each test has a 30-second limit locally and in CI. All three profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
 

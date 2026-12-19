@@ -51,11 +51,23 @@ async function typeText(target: Locator, text: string) {
 }
 
 async function choose(select: Locator, label: string) {
+  // Verify a real click reaches the control, even on Linux WebKit where
+  // headless native select menus do not expose the :open state.
+  await select.evaluate((el) =>
+    el.addEventListener(
+      'click',
+      (event) => {
+        if (event.isTrusted) el.setAttribute('data-picker-click', 'true')
+      },
+      { once: true },
+    ),
+  )
   await press(select)
+  await expect(select).toHaveAttribute('data-picker-click', 'true')
   await expect(select).toBeFocused()
-  // The native menu lives outside the DOM. Check it opens, then use
-  // keyboard selection on the focused control across browser engines.
-  await expect.poll(() => select.evaluate((el) => el.matches(':open'))).toBe(true)
+  if (!(process.platform === 'linux' && test.info().project.name === 'mobile')) {
+    await expect.poll(() => select.evaluate((el) => el.matches(':open'))).toBe(true)
+  }
   const keyboard = select.page().keyboard
   await keyboard.press('Escape')
   await keyboard.type(label.split(' ')[0].toLowerCase())
@@ -74,6 +86,8 @@ async function scrollDown(page: Page) {
         await touch('touchMove', y)
         await page.waitForTimeout(16)
       }
+      // Stop the finger before lifting it to avoid a momentum fling.
+      await page.waitForTimeout(100)
       await touch('touchEnd')
     } finally {
       await c.detach()
@@ -107,6 +121,11 @@ async function startExercise(page: Page, mode: string) {
 test.beforeEach(async ({ page }) => {
   await page.goto('./')
   await expect(page.locator('article[data-item]')).toHaveCount(25)
+  // Font swaps can move the loading sentinel below the viewport after a scroll.
+  await page.evaluate(async () => {
+    await document.fonts.ready
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  })
 })
 
 for (const collection of ['Words', 'Phrases']) {
