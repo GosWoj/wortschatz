@@ -24,6 +24,7 @@ function example(card: Card) {
   }
   const phrase = phrases.find((p) => p.related.includes(w.rank))
   if (phrase) return [phrase.de, phrase.en]
+  return undefined
 }
 
 export function ratingText(rating: Rating, card: Card, entry: Entry = blank) {

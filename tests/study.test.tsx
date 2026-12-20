@@ -241,7 +241,7 @@ test('grammar focus uses a missed article and tracks first and second attempts s
     prompt: '___ Fall · ' + fall.en,
   })
   const { click, user } = setup([], true, p)
-  await click('Grammar · 1')
+  await click('Grammar 1')
   await click('das')
   await click('Continue')
   expect(screen.getByText('Second chance')).toBeTruthy()
@@ -286,7 +286,7 @@ test('review settings limit the combined session and the forecast starts collaps
 })
 test('a transcription can be replayed and typed without exposing the answer first', async () => {
   const { click, user } = setup([fall], true)
-  await click('Transcription · 1')
+  await click('Transcription 1')
   expect(screen.queryByText('der Fall')).toBeNull()
   await click('Play German audio')
   expect(screen.getByRole('alert').textContent).toContain('German audio unavailable')

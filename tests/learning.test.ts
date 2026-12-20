@@ -16,7 +16,7 @@ import {
 } from '../src/model.ts'
 import { questions, quizzes, decks, accepts } from '../src/practice.ts'
 
-test('all rank relationships and distinct verb variants', () => {
+void test('all rank relationships and distinct verb variants', () => {
   assert.deepEqual(
     words.map((w) => w.rank),
     Array.from({ length: 1000 }, (_, i) => i + 1),
@@ -37,7 +37,7 @@ test('all rank relationships and distinct verb variants', () => {
   )
   assert.match(words[491].verbs[1].lines[0], /genützt/)
 })
-test('conjugations, gender, plurals, multiple classes and combined filters', () => {
+void test('conjugations, gender, plurals, multiple classes and combined filters', () => {
   const find = (f: Partial<Filters>) => filterWords({ ...initial, ...f }, empty)
   assert.equal(find({ query: 'sprichst' })[0].de, 'sprechen')
   assert.equal(find({ query: 'Bänke' })[0].de, 'die Bank')
@@ -52,7 +52,7 @@ test('conjugations, gender, plurals, multiple classes and combined filters', () 
     find({ kind: 'Verb', topic: 'Work & business', level: 'A2' }).some((w) => w.rank === 492),
   )
 })
-test('all practice modes use backed answers and distinct choices', () => {
+void test('all practice modes use backed answers and distinct choices', () => {
   for (const mode of new Set([...decks, ...quizzes])) {
     const cards = words.flatMap((w) => questions(w, mode))
     assert.ok(cards.length)
@@ -74,7 +74,7 @@ test('all practice modes use backed answers and distinct choices', () => {
     ),
   )
 })
-test('intervals increase with success, then reset after a lapse', () => {
+void test('intervals increase with success, then reset after a lapse', () => {
   const now = 1700000000000
   let p = empty
   for (let i = 0; i < 6; i++) p = review(p, 2, 2, now + i * day)
@@ -88,7 +88,7 @@ test('intervals increase with success, then reset after a lapse', () => {
   assert.equal(mark(blank, 'Learning', now).next, now)
   assert.ok(review(empty, 2, 1, now).entries[2].next < review(empty, 2, 2, now).entries[2].next)
 })
-test('storage round trip with favorites and activity, reject malformed backups', () => {
+void test('storage round trip with favorites and activity, reject malformed backups', () => {
   const cache = new Map<string, string>()
   const store = {
     setItem: (k: string, v: string) => cache.set(k, v),
@@ -121,7 +121,7 @@ import {
 } from '../src/model.ts'
 import { phraseCards, conversions, matchesExample } from '../src/practice.ts'
 
-test('phrase IDs, form pairs and related links stay independent of frequency ranks', () => {
+void test('phrase IDs, form pairs and related links stay independent of frequency ranks', () => {
   assert.equal(phrases.length, 150)
   assert.equal(byId.size, 1150)
   assert.equal(catalogue.length, 1150)
@@ -138,7 +138,7 @@ test('phrase IDs, form pairs and related links stay independent of frequency ran
     }
   }
 })
-test('everyday phrases are searchable and keep their own progress across backups', () => {
+void test('everyday phrases are searchable and keep their own progress across backups', () => {
   const search = (query: string) => filterPhrases({ ...phraseInitial, query }, empty)
   assert.equal(new Set(phrases.map((w) => w.en)).size, phrases.length)
   assert.equal(search('Sounds good')[0].de, 'Klingt gut!')
@@ -159,7 +159,7 @@ test('everyday phrases are searchable and keep their own progress across backups
   assert.equal(saved.entries[help.rank].correct, 1)
 })
 
-test('paired rewrites run in both directions and exclude shared wording', () => {
+void test('paired rewrites run in both directions and exclude shared wording', () => {
   for (const mode of conversions) {
     const cards = phrases.flatMap((w) => phraseCards(w, mode, 'Both'))
     assert.equal(cards.length, 60)
@@ -170,7 +170,7 @@ test('paired rewrites run in both directions and exclude shared wording', () => 
     }
   }
 })
-test('filter on both languages, situation, register, favorites and learning status', () => {
+void test('filter on both languages, situation, register, favorites and learning status', () => {
   const find = (query: string) => filterPhrases({ ...phraseInitial, query }, empty)
   assert.equal(find("I don't care")[0].de, 'Das ist mir egal.')
   const item = find('Passen Sie auf sich auf')[0]
@@ -193,7 +193,7 @@ test('filter on both languages, situation, register, favorites and learning stat
   )
   assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 90)
 })
-test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
+void test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
   for (const i of [0, 1, 2] as const) {
     const before = review(empty, 1001, 2, 1700000000000)
     const now = 1700000010000
@@ -214,7 +214,7 @@ test('preview agrees with schedule and undo restores only the rated entry and ac
 import { toggleStatus, missedItems } from '../src/model.ts'
 import { encodeSession, decodeSession } from '../src/session.ts'
 
-test('filter away both studied statuses across words and phrases', () => {
+void test('filter away both studied statuses across words and phrases', () => {
   const status = toggleStatus(toggleStatus('', 'Mastered'), 'Learning')
   assert.equal(status, 'Not learned')
   const p = review(review(empty, 1, 2), 1001, 2)
@@ -224,7 +224,7 @@ test('filter away both studied statuses across words and phrases', () => {
   assert.equal(filterPhrases({ ...phraseInitial, status }, p).length, 148)
   assert.equal(filterWords(initial, p).length, 1000)
 })
-test('3 out of 5 shows two misses immediately and schedules both ten minutes later', () => {
+void test('3 out of 5 shows two misses immediately and schedules both ten minutes later', () => {
   const t = Date.now()
   let p = empty
   for (const id of [1, 2, 3, 4, 1001]) p = review(p, id, id <= 3 ? 2 : 0, t)
@@ -242,7 +242,7 @@ test('3 out of 5 shows two misses immediately and schedules both ten minutes lat
     [4],
   )
 })
-test('targets count retries and respect undo, imports and local midnight', () => {
+void test('targets count retries and respect undo, imports and local midnight', () => {
   const t = +new Date(2026, 11, 18, 23, 59, 59)
   const p = review(review({ ...empty, target: 12 }, 2, 0, t), 2, 2, t + 1)
   assert.equal(p.activity[dateKey(t)], 2)
@@ -252,7 +252,7 @@ test('targets count retries and respect undo, imports and local midnight', () =>
   assert.deepEqual(parseBackup(JSON.stringify(next)), next)
   assert.throws(() => parseBackup(JSON.stringify({ ...next, target: 0 })))
 })
-test('resuming a graded card preserves its answer, order, errors and score', () => {
+void test('resuming a graded card preserves its answer, order, errors and score', () => {
   const run = [questions(words[1], decks[0])[0], phraseCards(phrases[0], decks[0], 'Both')[0]]
   const state = {
     run,
@@ -272,7 +272,7 @@ test('resuming a graded card preserves its answer, order, errors and score', () 
   assert.equal(decodeSession(encodeSession({ ...state, index: 2 })), null)
 })
 
-test('article feedback reads the complete noun and reverse drills require its article', () => {
+void test('article feedback reads the complete noun and reverse drills require its article', () => {
   const fall = words.find((w) => w.de === 'der Fall')!
   const article = questions(fall, quizzes[0])[0]
   assert.ok(accepts(article, 'der'))
@@ -287,7 +287,7 @@ test('article feedback reads the complete noun and reverse drills require its ar
   assert.equal(questions(fall, 'Singular → Plural')[0].solution, 'die Fälle')
 })
 
-test('typed translations support either direction, individual meanings and phrase punctuation', () => {
+void test('typed translations support either direction, individual meanings and phrase punctuation', () => {
   const fall = words.find((w) => w.de === 'der Fall')!
   for (const mode of decks.slice(0, 2)) {
     assert.ok(quizzes.includes(mode))
@@ -298,7 +298,7 @@ test('typed translations support either direction, individual meanings and phras
   assert.ok(accepts(questions(fall, decks[0])[0], 'instance'))
   assert.ok(accepts(questions(fall, decks[1])[0], 'der Fall'))
 })
-test('verb cues include the gloss and completed sentences retain grammar notes', () => {
+void test('verb cues include the gloss and completed sentences retain grammar notes', () => {
   const verb = words.find((w) => w.de === 'greifen')!
   for (const mode of ['Verb conjugations', 'Tenses']) {
     const cards = questions(verb, mode)

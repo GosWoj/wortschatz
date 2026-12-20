@@ -1,14 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { words, phrases, empty, review, parseBackup, ratings } from '../src/model.ts'
-import { decodeSession, encodeSession } from '../src/session.ts'
+import { decodeSession } from '../src/session.ts'
 import { verbCards, audioCards, dictation, listening } from '../src/drills.ts'
 import { reviewCard, reviewPools } from '../src/adaptive.ts'
 const gehen = words.find((w) => w.de === 'gehen')!
 const cards = verbCards(gehen)
 const perf = cards.find((c) => c.answer === 'bist gegangen')!
 const task = (c: typeof perf) => ({ ...c, mode: c.mode! })
-test('a different person or tense cannot clear an unresolved verb form', () => {
+void test('a different person or tense cannot clear an unresolved verb form', () => {
   let p = review(empty, gehen.rank, 0, 100, task(perf))
   for (const answer of ['gehe', 'sind gegangen'])
     p = review(p, gehen.rank, 2, 200, task(cards.find((c) => c.answer === answer)!))
@@ -21,13 +21,13 @@ test('a different person or tense cannot clear an unresolved verb form', () => {
   const fixed = review(saved, gehen.rank, 2, 300, task(perf))
   assert.equal(reviewPools(fixed, [])['Previous mistakes'].length, 0)
 })
-test('preserve both verb variants and more than 32 distinct skills across backup', () => {
+void test('preserve both verb variants and more than 32 distinct skills across backup', () => {
   const both = words.find((w) => w.verbs.length > 1)!
   const p = verbCards(both).reduce((p, c) => review(p, both.rank, 0, 100, task(c)), empty)
   assert.equal(parseBackup(JSON.stringify(p)).entries[both.rank].skills?.length, 48)
 })
 for (const mode of [listening, dictation])
-  test(mode + ' restores formal audio and the original objective', () => {
+  void test(mode + ' restores formal audio and the original objective', () => {
     const pair = phrases.find((w) => w.german.formal)!
     const [formal] = audioCards(pair, mode, 'Formal')
     const p = review(empty, pair.rank, 0, 100, task(formal))
@@ -36,14 +36,14 @@ for (const mode of [listening, dictation])
     assert.equal(c.answer, formal.answer)
     assert.equal(c.mode, mode)
   })
-test('every available rating round trips and an unknown rating is rejected', () => {
+void test('every available rating round trips and an unknown rating is rejected', () => {
   for (const r of [0, 1, 2] as const) {
     const p = review(empty, gehen.rank, r, 100, task(perf))
     assert.deepEqual(parseBackup(JSON.stringify(p)), p)
   }
   assert.throws(() => review(empty, gehen.rank, ratings.length as 0, 100, task(perf)))
 })
-test('reject malformed nested cards and invalid retry links before rendering', () => {
+void test('reject malformed nested cards and invalid retry links before rendering', () => {
   const base = {
     index: 0,
     run: [perf],
@@ -56,7 +56,7 @@ test('reject malformed nested cards and invalid retry links before rendering', (
     sentences: false,
     mode: 'Verb forms',
   }
-  const raw = JSON.parse(encodeSession(base))
+  const raw = { ...base, run: [{ ...perf, w: perf.w.rank }] }
   for (const bad of [
     { accepted: [{}] },
     { choices: [null] },
@@ -72,7 +72,7 @@ test('reject malformed nested cards and invalid retry links before rendering', (
   }
 })
 
-test('a v1 skill without dimensions upgrades on the next matching answer', () => {
+void test('a v1 skill without dimensions upgrades on the next matching answer', () => {
   const old = review(empty, gehen.rank, 0, 100, {
     mode: 'Verb forms',
     label: perf.label,

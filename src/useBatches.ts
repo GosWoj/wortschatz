@@ -1,3 +1,4 @@
+import { z } from 'zod'
 import { useLayoutEffect, useEffect, useRef, useState } from 'react'
 
 const size = 25
@@ -8,15 +9,14 @@ export function useBatches(total: number, collection: string, signature: string)
   const key = 'wort-position-' + collection
   const [saved] = useState<Position | null>(() => {
     try {
-      const v = JSON.parse(localStorage.getItem(key) ?? 'null')
-      if (
-        v?.signature === signature &&
-        Number.isInteger(v.limit) &&
-        v.limit >= size &&
-        v.limit <= 1000 &&
-        Number.isFinite(v.y)
-      )
-        return v
+      const position = z.object({
+        signature: z.literal(signature),
+        limit: z.int().min(size).max(1000),
+        y: z.number(),
+        rank: z.string().optional(),
+        offset: z.number().optional(),
+      })
+      return position.parse(JSON.parse(localStorage.getItem(key) ?? 'null'))
     } catch {
       /* Returning to the top is safe. */
     }

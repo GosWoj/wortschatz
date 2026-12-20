@@ -283,7 +283,7 @@ test('a paused singular drill survives reload and a missed article reaches Revie
   await press(button(page, 'Continue'))
   await expect(page.getByText('0 of 1 correct')).toBeVisible()
   await navigate(page, 'Review')
-  await press(button(page, 'Previous mistakes · 1'))
+  await press(button(page, 'Previous mistakes 1'))
   await expect(page.getByRole('heading', { name: /die Fälle/ })).toBeVisible()
   await typeText(input, 'Fall')
   await press(button(page, 'Check answer'))
@@ -295,7 +295,7 @@ test('a paused singular drill survives reload and a missed article reaches Revie
   await expect(page.getByText('1 of 1 improved on the second try')).toBeVisible()
   await expect(page.getByText('3 / 20 answers')).toBeVisible()
   await page.reload()
-  await expect(button(page, 'Previous mistakes · 0')).toBeDisabled()
+  await expect(button(page, 'Previous mistakes 0')).toBeDisabled()
   await expect(page.getByText('No scheduled reviews due')).toBeVisible()
 })
 
@@ -524,9 +524,9 @@ test('review lets learners choose formal phrase mistakes even before they are du
   await press(button(page, 'Check answer'))
   await press(button(page, 'Needs work'))
   await navigate(page, 'Review')
-  await expect(button(page, 'Previous mistakes · 1')).toBeEnabled()
-  await expect(button(page, 'Grammar · 0')).toBeDisabled()
-  await press(button(page, 'Everyday phrases · 1'))
+  await expect(button(page, 'Previous mistakes 1')).toBeEnabled()
+  await expect(button(page, 'Grammar 0')).toBeDisabled()
+  await press(button(page, 'Everyday phrases 1'))
   await expect(page.getByText('Informal → Formal', { exact: true })).toBeVisible()
   await typeText(page.getByLabel('Your answer'), 'Kann ich Ihnen helfen?')
   await press(button(page, 'Check answer'))
@@ -646,7 +646,7 @@ test('listening and transcription use German audio without showing the answer fi
       await press(button(page, /Got it/))
       await navigate(page, 'Review')
       await page.evaluate(() => delete document.body.dataset.played)
-      await press(button(page, 'Transcription · 1'))
+      await press(button(page, 'Transcription 1'))
     }
   }
   await typeText(page.getByLabel('Your answer'), 'der Fall')
@@ -667,7 +667,7 @@ test('verb review moves from choosing a conjugation to typing one', async ({ pag
     'Futur I': ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'].map((f) => f + ' anfangen'),
   }
   for (const round of [1, 2]) {
-    await press(button(page, 'Verb forms · 1'))
+    await press(button(page, 'Verb forms 1'))
     const tense = (
       await page.getByText(/^(Präsens|Perfekt|Präteritum|Futur I) · anfangen/).innerText()
     ).split(' · ')[0]

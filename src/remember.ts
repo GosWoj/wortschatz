@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
+import { z } from 'zod'
 import type { Filters } from './model.ts'
 
 export function useFilters(key: string, defaults: Filters) {
   const [filters, set] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
-      if (
-        saved &&
-        Object.keys(defaults).every((k) => typeof saved[k] === typeof defaults[k as keyof Filters])
+      const shape = Object.fromEntries(
+        Object.entries(defaults).map(([k, value]) => [
+          k,
+          typeof value === 'boolean' ? z.boolean() : z.string(),
+        ]),
       )
-        return saved as Filters
+      const result = z.object(shape).safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'))
+      if (result.success) return { ...defaults, ...result.data }
     } catch {
       /* Fall back to the full collection. */
     }

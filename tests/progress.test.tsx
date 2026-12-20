@@ -14,7 +14,7 @@ test('over-target answers remain visible while the bar caps and resets at local 
   expect(screen.getByText('Daily goal reached')).toBeTruthy()
   expect(bar.value).toBe(20)
   expect(screen.queryByText('Edit goal')).toBeNull()
-  act(() => vi.advanceTimersByTime(10000))
+  void act(() => vi.advanceTimersByTime(10000))
   expect(bar.value).toBe(0)
   expect(screen.getByText('0 / 20 answers')).toBeTruthy()
 })

@@ -6,7 +6,7 @@ import { questions } from '../src/practice'
 import { words } from '../src/model'
 
 function speech() {
-  const speak = vi.fn()
+  const speak = vi.fn<(utterance: { onerror: (event: { error: string }) => void }) => void>()
   const cancel = vi.fn()
   vi.stubGlobal('speechSynthesis', {
     speak,
@@ -62,8 +62,8 @@ test('interrupted speech is harmless but a voice failure warns the learner', () 
   render(<Sound value="hello" lang="en" />)
   fireEvent.click(screen.getByRole('button'))
   const utterance = speak.mock.calls[0][0]
-  act(() => utterance.onerror({ error: 'interrupted' }))
+  void act(() => utterance.onerror({ error: 'interrupted' }))
   expect(screen.queryByRole('alert')).toBeNull()
-  act(() => utterance.onerror({ error: 'voice-unavailable' }))
+  void act(() => utterance.onerror({ error: 'voice-unavailable' }))
   expect(screen.getByRole('alert').textContent).toMatch(/English audio unavailable/)
 })

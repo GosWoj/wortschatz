@@ -116,7 +116,7 @@ test('duplicate intersections load one batch, leaving cancels pending work, and 
   )
   render(<Library />)
   function advance(ms: number) {
-    act(() => vi.advanceTimersByTime(ms))
+    void act(() => vi.advanceTimersByTime(ms))
   }
   events[0](true)
   events[0](true)

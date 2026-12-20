@@ -6,7 +6,7 @@ import { listening, gaps, dictation, conjugations } from './drills.ts'
 import { byId, type Entry } from './model.ts'
 import type { Card } from './practice.ts'
 
-export type Undo = { id: number; previous?: Entry; when: number }
+type Undo = { id: number; previous?: Entry; when: number }
 export type Session = {
   run: Card[]
   index: number

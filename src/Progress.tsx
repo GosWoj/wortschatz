@@ -141,7 +141,7 @@ export function Dashboard({
               accept=".json"
               onChange={(e) => {
                 const f = e.target.files?.[0]
-                if (f) restore(f)
+                if (f) void restore(f)
                 e.target.value = ''
               }}
             />

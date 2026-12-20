@@ -1,0 +1,10 @@
+{
+  "entry": [
+    "src/main.tsx",
+    "tests/**/*.test.{ts,tsx}",
+    "tests/e2e/**/*.spec.ts",
+    "scripts/*.mjs"
+  ],
+  "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}", "scripts/*.mjs"],
+  "ignoreDependencies": ["@fontsource-variable/inter"]
+}

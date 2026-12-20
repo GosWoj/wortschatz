@@ -1,3 +1,8 @@
 src/words.json
 dist
 package-lock.json
+coverage
+.coverage-work-*
+test-results
+playwright-report
+tooling/package-lock.json

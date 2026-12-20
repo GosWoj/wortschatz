@@ -1,6 +1,6 @@
 export const persons = ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie'] as const
 export const tenseNames = ['Präsens', 'Perfekt', 'Präteritum', 'Futur I'] as const
-export type Register = 'formal' | 'informal' | 'shared'
+type Register = 'formal' | 'informal' | 'shared'
 export type Dimension = {
   verb?: string
   tense?: (typeof tenseNames)[number]

@@ -85,14 +85,8 @@ export function ReviewHome({
             : 'Practise a word or phrase to unlock focused review.'}
         </small>
         {focuses.slice(1).map((f) => (
-          <button
-            key={f}
-            onClick={() => begin(pools[f], f)}
-            disabled={!pools[f].length}
-            aria-label={f + ' · ' + pools[f].length}
-          >
-            <span>{f}</span>
-            <b>{pools[f].length}</b>
+          <button key={f} onClick={() => begin(pools[f], f)} disabled={!pools[f].length}>
+            <span>{f}</span> <b>{pools[f].length}</b>
             <ChevronRight size={17} aria-hidden />
           </button>
         ))}

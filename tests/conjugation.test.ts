@@ -6,7 +6,7 @@ import { conjugate } from '../src/conjugation.ts'
 const verbs = words.flatMap((w) => w.verbs)
 const tables = (verb: string) => conjugate(verbs.find((v) => v.verb === verb)!)
 
-test('all workbook verbs have six forms and a matching example in each tense', () => {
+void test('all workbook verbs have six forms and a matching example in each tense', () => {
   assert.equal(verbs.length, 237)
   for (const v of verbs) {
     const tenses = conjugate(v)
@@ -30,7 +30,7 @@ test('all workbook verbs have six forms and a matching example in each tense', (
   }
 })
 
-test('auxiliaries, reflexive pronouns and separable particles follow the person and tense', () => {
+void test('auxiliaries, reflexive pronouns and separable particles follow the person and tense', () => {
   assert.deepEqual(tables('gehen')[1].forms, [
     'bin gegangen',
     'bist gegangen',

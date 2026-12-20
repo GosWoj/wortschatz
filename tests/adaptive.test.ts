@@ -16,7 +16,7 @@ import examples from '../src/exampleTranslations.json' with { type: 'json' }
 const fall = words.find((w) => w.de === 'der Fall')!
 const now = new Date(2026, 1, 1, 10).getTime()
 
-test('mixed directions alternate for every collection and retain the formal form', () => {
+void test('mixed directions alternate for every collection and retain the formal form', () => {
   const pair = phrases.find((w) => w.german.formal)!
   const cards = mixedDeck([fall, pair, words[1], phrases[1]], 'Formal')
   assert.equal(new Set(cards.map((c) => c.mode)).size, 2)
@@ -24,7 +24,7 @@ test('mixed directions alternate for every collection and retain the formal form
   assert.notEqual(cards[0].mode, cards[1].mode)
   assert.equal(cards[0].mode, cards[2].mode)
 })
-test('adaptive selection targets each failed skill even after an unrelated success and export', () => {
+void test('adaptive selection targets each failed skill even after an unrelated success and export', () => {
   for (const mode of [
     decks[0],
     decks[1],
@@ -55,7 +55,7 @@ test('adaptive selection targets each failed skill even after an unrelated succe
     assert.deepEqual(undoReview(saved, c.w.rank, p.entries[c.w.rank], now + 1), p)
   }
 })
-test('review groups overlap, exclude unstudied entries, and forecast counts upcoming items', () => {
+void test('review groups overlap, exclude unstudied entries, and forecast counts upcoming items', () => {
   const p = review(
     review(empty, fall.rank, 1, now, { mode: singular, prompt: 'die Fälle' }),
     phrases[0].rank,
@@ -70,7 +70,7 @@ test('review groups overlap, exclude unstudied entries, and forecast counts upco
   assert.equal(upcoming(p, now + day).length, 7)
   assert.deepEqual(pools['Previous mistakes'], [])
 })
-test('spaced repeats follow three other cards, review repeats wait until the end and stay finite', () => {
+void test('spaced repeats follow three other cards, review repeats wait until the end and stay finite', () => {
   const cards = mixedDeck(words.slice(0, 6), 'Both')
   const spaced = withRetry(cards, 0, false)
   assert.equal(spaced[4].retryOf, 0)
@@ -83,7 +83,7 @@ test('spaced repeats follow three other cards, review repeats wait until the end
   assert.deepEqual(stats.recovered, [0])
   assert.deepEqual(results(spaced, [0, 4], []).pending, [0])
 })
-test('maximum review and repeat queue survives session storage with no third round', () => {
+void test('maximum review and repeat queue survives session storage with no third round', () => {
   let run = mixedDeck(words.slice(0, 50), 'Both')
   for (let i = 0; i < 50; i++) run = withRetry(run, i, true)
   const state = {
@@ -102,13 +102,13 @@ test('maximum review and repeat queue survives session storage with no third rou
   assert.equal(decodeSession(encodeSession(state))?.run.length, 100)
   assert.equal(decodeSession(encodeSession({ ...state, run: [...run, run[0]] })), null)
 })
-test('example translations are paired with actual workbook sentences', () => {
+void test('example translations are paired with actual workbook sentences', () => {
   const lines = words.flatMap((w) => w.verbs.map((v) => v.lines[1]))
   assert.deepEqual(Object.keys(examples).sort(), lines.sort())
   assert.ok(Object.values(examples).every((s) => s.trim().length))
 })
 
-test('review recalls the failed register when both German versions share the same English prompt', () => {
+void test('review recalls the failed register when both German versions share the same English prompt', () => {
   const phrase = phrases.find((w) => w.german.formal)!
   const mode = decks[1]
   const [informal, formal] = phraseCards(phrase, mode, 'Both')

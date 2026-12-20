@@ -3,3 +3,6 @@ dist/
 .DS_Store
 playwright-report/
 test-results/
+coverage/
+.coverage-work-*/
+__pycache__/
