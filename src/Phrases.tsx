@@ -85,18 +85,6 @@ export function Phrases(props: Props & BrowseProps & { show: (id: number) => voi
                     ))}
                   </div>
                 </DetailSection>
-                <DetailSection title="Learning history" collapsible>
-                  <p>
-                    {c.entry.reviews} reviews · {c.entry.correct} correct · {c.entry.incorrect}{' '}
-                    missed
-                  </p>
-                  {!!c.entry.last && (
-                    <small>Last reviewed {new Date(c.entry.last).toLocaleString()}</small>
-                  )}
-                  {!!c.entry.next && (
-                    <small>Next review {new Date(c.entry.next).toLocaleString()}</small>
-                  )}
-                </DetailSection>
               </div>
             </article>
           )

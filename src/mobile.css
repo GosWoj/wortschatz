@@ -185,14 +185,6 @@
 .caught p {
   margin: 8px auto 24px;
 }
-.undo {
-  min-height: 44px;
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  font-size: 13px;
-  justify-content: center;
-}
 .session .rating-bar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -339,8 +331,7 @@
   .german button:first-child,
   .primary,
   .box,
-  .switch button,
-  .undo {
+  .switch button {
     min-height: 44px;
   }
   .app .peek {
@@ -582,9 +573,6 @@
   }
   .app .sheet-body .primary {
     padding-inline: 9px;
-  }
-  .app .session .undo {
-    font-size: 12px;
   }
   .app .session .center {
     padding: 10px;

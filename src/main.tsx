@@ -38,15 +38,16 @@ import { Dashboard } from './Progress.tsx'
 const routes = ['vocabulary', 'phrases', 'practice', 'daily-review', 'progress']
 const names = ['Words', 'Phrases', 'Practice', 'Review', 'Progress']
 const icons = [BookOpen, MessagesSquare, Layers, CalendarCheck, ChartNoAxesColumn]
-const route = () =>
-  ['#exercises', '#flashcards', '#missed'].includes(location.hash)
+const route = (hash: string) =>
+  ['#exercises', '#flashcards', '#missed'].includes(hash)
     ? 2
-    : Math.max(0, routes.indexOf(location.hash.slice(1)))
+    : Math.max(0, routes.indexOf(hash.slice(1)))
 history.scrollRestoration = 'manual'
 function App() {
   const display = useDisplay()
   const [path, navigate] = useState(location.hash)
-  const page = route()
+  // Keep the mounted page and its React key on the same navigation event.
+  const page = route(path)
   useLayoutEffect(() => {
     if (page > 1) window.scrollTo(0, 0)
   }, [page])
@@ -91,7 +92,7 @@ function App() {
     function change() {
       navigate(location.hash)
       tick(Date.now())
-      if (route() !== 2) scope(null)
+      if (route(location.hash) !== 2) scope(null)
     }
     function sync(e: StorageEvent) {
       if (e.key === storageKey)

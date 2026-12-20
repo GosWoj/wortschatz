@@ -23,6 +23,7 @@ export const quizzes = [
   singular,
 ]
 export type Card = {
+  cue?: string
   mode?: string
   retryOf?: number
   w: Item

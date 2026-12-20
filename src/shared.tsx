@@ -4,7 +4,15 @@ import { blank, statuses, mark, type Item, type Word, type Progress, type Entry 
 import { conjugate } from './conjugation.ts'
 import { persons } from './practice.ts'
 export type Props = { p: Progress; update: (p: Progress) => void }
-export function Sound({ value, lang = 'de' }: { value: string; lang?: 'de' | 'en' }) {
+export function Sound({
+  value,
+  lang = 'de',
+  listen = false,
+}: {
+  value: string
+  lang?: 'de' | 'en'
+  listen?: boolean
+}) {
   const [warning, set] = useState(false)
   function play() {
     const engine = window.speechSynthesis
@@ -23,8 +31,13 @@ export function Sound({ value, lang = 'de' }: { value: string; lang?: 'de' | 'en
   }
   return (
     <>
-      <button className="sound icon" aria-label={'Pronounce ' + value} onClick={play}>
+      <button
+        className={listen ? 'box audio-prompt' : 'sound icon'}
+        aria-label={listen ? 'Play German audio' : 'Pronounce ' + value}
+        onClick={play}
+      >
         <Volume2 size={17} />
+        {listen && 'Play German audio'}
       </button>
       {warning && (
         <button role="alert" className="notice" onClick={() => set(false)}>

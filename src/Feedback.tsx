@@ -17,7 +17,7 @@ export function Feedback({
 }) {
   return (
     <div className="feedback">
-      {!correct && (
+      {!correct && !!answer && (
         <div className={compare ? 'compare' : 'incorrect'}>
           <strong>
             {compare ? <MessageCircleQuestion size={20} /> : <CircleX size={20} />}

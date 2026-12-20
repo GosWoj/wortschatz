@@ -47,9 +47,7 @@ test('the progress bar tracks the current question before and after reveal, incl
     await user.keyboard('3')
   }
   expect(screen.getByText('5 reviewed')).toBeTruthy()
-  await click('Undo rating')
-  expect(progress().value).toBe(5)
-  await click(/Got it/)
+  expect(screen.queryByText('Undo rating')).toBeNull()
   expect(screen.getByText('5 / 20 answers')).toBeTruthy()
 })
 
@@ -142,7 +140,7 @@ test.each([
 
 test('a missed item can be retried even when no scheduled reviews are due', async () => {
   const { click, user } = setup([], true, review(empty, fall.rank, 0))
-  expect(screen.getByText('No scheduled reviews due')).toBeTruthy()
+  expect(screen.getByText('Review your mistakes')).toBeTruthy()
   await click(/Previous mistakes/)
   expect(screen.getByRole('heading', { name: 'case, instance, fall' })).toBeTruthy()
   await user.type(screen.getByLabelText('Your answer'), 'der Fall{Enter}')
@@ -208,6 +206,7 @@ test('flip by tapping the face or pressing Space without recording an answer, in
   await click('Start practice')
   await user.click(screen.getByRole('heading', { name: 'der Fall' }))
   expect(screen.getByText('The case served as an example.')).toBeTruthy()
+  await user.click(screen.getByText('Examples and notes'))
   await click('Pronounce Der Fall diente als Beispiel.')
   expect(button('Flip back')).toBeTruthy()
   await click('Flip back')
@@ -219,17 +218,17 @@ test('flip by tapping the face or pressing Space without recording an answer, in
   await click('Pause')
   expect(screen.getByText('0 / 20 answers')).toBeTruthy()
 })
-test('Hard queues one extra attempt, undo removes it, and an unresolved repeat stops', async () => {
+test('Hard keeps the original progress and limits extra practice to one repeat', async () => {
   const { click } = setup()
   await click('Start practice')
   await click('Reveal answer')
   await click(/Hard/)
-  expect(screen.getByText('Try again')).toBeTruthy()
-  await click('Undo rating')
+  expect(screen.queryByText('Try again')).toBeNull()
+  expect(screen.queryByText('Undo rating')).toBeNull()
+  expect(screen.getByText('Extra practice · 1 / 1')).toBeTruthy()
   expect(
     screen.getByRole<HTMLProgressElement>('progressbar', { name: 'Current question' }).max,
   ).toBe(1)
-  await click(/Again/)
   await click('Reveal answer')
   await click(/Again/)
   expect(screen.getByText('Session complete')).toBeTruthy()
@@ -241,16 +240,56 @@ test('grammar focus uses a missed article and tracks first and second attempts s
     mode: 'Noun articles',
     prompt: '___ Fall · ' + fall.en,
   })
-  const { click } = setup([], true, p)
+  const { click, user } = setup([], true, p)
   await click('Grammar · 1')
   await click('das')
   await click('Continue')
   expect(screen.getByText('Second chance')).toBeTruthy()
   await click('Pause')
   await click('Resume')
-  await click('der')
+  expect(screen.getByText('Give the noun with its article')).toBeTruthy()
+  await user.type(screen.getByLabelText('Your answer'), 'der Fall{Enter}')
   await click('Continue')
   expect(screen.getByText('0%')).toBeTruthy()
   expect(screen.getByText('1 of 1 improved on the second try')).toBeTruthy()
   expect(screen.getByText('3 / 20 answers')).toBeTruthy()
+})
+
+test('skip, pause and recover a translation without grading a hint or doubling the miss', async () => {
+  const { click, user } = setup([fall], true)
+  await click('Start review')
+  await click('Show a hint')
+  await click('More help')
+  await click('I don’t know')
+  expect(screen.getByText('Correct answer')).toBeTruthy()
+  expect(screen.queryByText('My answer is equivalent')).toBeNull()
+  await click('Pause')
+  await click('Resume')
+  await click('Continue')
+  expect(screen.getByText('Second chance')).toBeTruthy()
+  await user.type(screen.getByLabelText('Your answer'), 'case{Enter}')
+  await click('Continue')
+  expect(screen.getByText('0%')).toBeTruthy()
+  expect(screen.getByText('100%')).toBeTruthy()
+  expect(screen.getByText('1 recovered')).toBeTruthy()
+  expect(screen.getByText('2 / 20 answers')).toBeTruthy()
+})
+test('review settings limit the combined session and the forecast starts collapsed', async () => {
+  const { click, user } = setup(words.slice(0, 7), true)
+  expect(screen.getByText(/Upcoming reviews/).closest('details')?.open).toBe(false)
+  await user.click(screen.getByText(/Session settings/))
+  await click('5')
+  await click('Start review')
+  expect(
+    screen.getByRole<HTMLProgressElement>('progressbar', { name: 'Current question' }).max,
+  ).toBe(5)
+})
+test('a transcription can be replayed and typed without exposing the answer first', async () => {
+  const { click, user } = setup([fall], true)
+  await click('Transcription · 1')
+  expect(screen.queryByText('der Fall')).toBeNull()
+  await click('Play German audio')
+  expect(screen.getByRole('alert').textContent).toContain('German audio unavailable')
+  await user.type(screen.getByLabelText('Your answer'), 'der Fall{Enter}')
+  expect(screen.getByText('Correct!')).toBeTruthy()
 })

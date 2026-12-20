@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
-import { Undo2 } from 'lucide-react'
+import { listening, gaps, conjugations, dictation } from './drills.ts'
 import {
   classes,
   levels,
@@ -9,10 +9,6 @@ import {
   phrases,
   registers,
   situations,
-  blank,
-  intervalDays,
-  delayLabel,
-  undoReview,
   missedItems,
   type Item,
 } from './model.ts'
@@ -20,7 +16,6 @@ import {
   decks,
   mixed,
   quizzes,
-  questions,
   shuffle,
   accepts,
   phraseCards,
@@ -33,10 +28,10 @@ import { Sound, Select, Favorite, controls, type Props } from './shared.tsx'
 import { useAnswerViewport } from './useAnswerViewport.ts'
 import { Goal } from './Goal.tsx'
 import { Feedback } from './Feedback.tsx'
-import { encodeSession, readSession, sessionKey, type Undo } from './session.ts'
+import { encodeSession, readSession, sessionKey } from './session.ts'
 
-import { mixedDeck, reviewCard, withRetry, type Focus } from './adaptive.ts'
-import { Flashcard } from './Flashcard'
+import { cardsFor, mixedDeck, reviewCard, withRetry, type Focus } from './adaptive.ts'
+import { Hint, Flashcard, ratingText } from './Flashcard'
 import { ReviewHome } from './ReviewHome'
 import { Summary } from './Summary'
 
@@ -60,10 +55,10 @@ export function Study(props: StudyProps) {
   const modes = sentences
     ? quiz
       ? [...conversions, ...translations]
-      : [...translations, mixed]
+      : [...translations, mixed, listening]
     : quiz
-      ? quizzes
-      : [...decks, mixed]
+      ? [...quizzes, conjugations]
+      : [...decks, mixed, listening, gaps]
   const pref = 'wort-mode-' + (sentences ? 'phrases-' : '') + (quiz ? 'Exercises' : 'Flashcards')
   const [chosen, choose] = useState(() => {
     if (scope) return modes[0]
@@ -91,7 +86,6 @@ export function Study(props: StudyProps) {
     [answer, type] = useState(''),
     [shown, reveal] = useState(false),
     [score, points] = useState(0)
-  const [undo, remember] = useState<Undo | null>(null)
   const [paused, pause] = useState(() => readSession(daily))
   const [errors, miss] = useState<number[]>([])
   const [saveError, report] = useState(false)
@@ -114,7 +108,7 @@ export function Study(props: StudyProps) {
             answer,
             shown,
             score,
-            undo,
+            undo: null,
             quiz,
             sentences,
             mode,
@@ -125,7 +119,7 @@ export function Study(props: StudyProps) {
     } catch {
       report(true)
     }
-  }, [run, index, answer, shown, score, undo, quiz, sentences, mode, errors, hard, key])
+  }, [run, index, answer, shown, score, quiz, sentences, mode, errors, hard, key])
   function resume() {
     if (!paused) return
     setQuiz(paused.quiz)
@@ -138,7 +132,6 @@ export function Study(props: StudyProps) {
     points(paused.score)
     miss(paused.errors)
     setHard(paused.hard ?? [])
-    remember(paused.undo)
     pause(null)
     window.scrollTo(0, 0)
   }
@@ -171,7 +164,7 @@ export function Study(props: StudyProps) {
       items
         .slice(0, size)
         .map((w) =>
-          'german' in w ? phraseCards(w, decks[0], 'Both')[0] : questions(w, decks[0])[0],
+          'german' in w ? phraseCards(w, decks[0], 'Both')[0] : cardsFor(w, decks[0])[0],
         ),
     )
     window.scrollTo(0, 0)
@@ -206,9 +199,7 @@ export function Study(props: StudyProps) {
                 ? !topic || w.topic === topic
                 : (!kind || w.kind.includes(kind)) && (!level || level === w.level),
             )
-            .map((w) =>
-              'german' in w ? phraseCards(w, baseMode, register) : questions(w, baseMode),
-            )
+            .map((w) => cardsFor(w, baseMode, register))
             .filter((group) => group.length),
     [source, daily, kind, level, topic, register, baseMode],
   )
@@ -216,17 +207,24 @@ export function Study(props: StudyProps) {
   const task = card?.mode ?? mode
   const secondChance = daily && card?.retryOf !== undefined
   const firstCount = run?.filter((c) => c.retryOf === undefined).length ?? 0
-  const current = secondChance ? index - firstCount + 1 : index + 1
-  const roundLength = !daily ? run?.length : secondChance ? run!.length - firstCount : firstCount
+  const originalsSeen = run?.slice(0, index + 1).filter((c) => c.retryOf === undefined).length ?? 0
+  const current = secondChance ? index - firstCount + 1 : originalsSeen
+  const roundLength = secondChance ? run!.length - firstCount : firstCount
   const converting = quiz && conversions.includes(task)
   const compareWording = converting || (quiz && translations.includes(task))
   const correct = card && accepts(card, answer)
+  const audio = task === dictation || task === listening
+  const skipped = shown && !answer && quiz
+  const origin = card?.retryOf !== undefined ? run![card.retryOf] : card
+  const skill = { mode: task, prompt: origin?.prompt ?? '', label: origin?.label }
+  const misses = card
+    ? (p.entries[card.w.rank]?.skills?.find((s) => s.mode === task)?.misses ?? 0)
+    : 0
   function reset() {
     miss([])
     setHard([])
     type('')
     reveal(false)
-    remember(null)
     move(0)
     points(0)
     start(null)
@@ -262,13 +260,7 @@ export function Study(props: StudyProps) {
     reveal(true)
     if (quiz && !compareWording) {
       const ok = accepts(card, value)
-      update(
-        review(p, card.w.rank, ok ? 2 : 0, Date.now(), {
-          mode: task,
-          prompt: card.prompt,
-          label: card.label,
-        }),
-      )
+      update(review(p, card.w.rank, ok ? 2 : 0, Date.now(), skill))
       if (ok) points(score + 1)
       else miss([...errors, index])
     }
@@ -278,11 +270,10 @@ export function Study(props: StudyProps) {
     if (!quiz || compareWording) {
       const when = Date.now(),
         id = card.w.rank
-      if (!quiz) remember({ id, previous: p.entries[id], when })
       if (n === 0) miss([...errors, index])
       if (compareWording && n > 0) points(score + 1)
       if (!quiz && n === 1) setHard([...hard, index])
-      update(review(p, id, n, when, { mode: task, prompt: card.prompt, label: card.label }))
+      update(review(p, id, n, when, skill))
     }
     const failed = compareWording ? n === 0 : errors.includes(index)
     if ((!quiz && n < 2) || (daily && failed)) start(withRetry(run, index, daily))
@@ -290,17 +281,6 @@ export function Study(props: StudyProps) {
     reveal(false)
     move(index + 1)
     window.scrollTo(0, 0)
-  }
-  function restore() {
-    if (!undo) return
-    update(undoReview(p, undo.id, undo.previous, undo.when))
-    miss(errors.filter((i) => i !== index - 1))
-    setHard(hard.filter((i) => i !== index - 1))
-    if (run) start(run.filter((c) => c.retryOf !== index - 1))
-    move(index - 1)
-    remember(null)
-    type('')
-    reveal(true)
   }
   useEffect(() => {
     function key(e: KeyboardEvent) {
@@ -315,21 +295,17 @@ export function Study(props: StudyProps) {
       )
         return
       if (!quiz && shown && /^[1-3]$/.test(e.key)) advance(+e.key - 1)
+      if (e.target instanceof HTMLElement && e.target.closest('summary')) return
       if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault()
         if (!quiz) reveal(!shown)
-        else if (shown && (!compareWording || correct)) advance(2)
+        else if (shown && (!compareWording || correct || skipped)) advance(skipped ? 0 : 2)
       }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  const undoButton = undo && p.entries[undo.id]?.last === undo.when && (
-    <button className="undo" onClick={restore}>
-      <Undo2 size={16} /> Undo rating
-    </button>
-  )
   const targeted = !daily && focusMissed && missed.length > 0
   const total = targeted ? missed.length : groups.length
   const count = Math.min(size, total)
@@ -462,6 +438,12 @@ export function Study(props: StudyProps) {
                       all={false}
                     />
                   </div>
+                  {mode === listening && (
+                    <small>Play the German audio, then recall the meaning before flipping.</small>
+                  )}
+                  {mode === gaps && (
+                    <small>Fill the missing verb using the English sentence.</small>
+                  )}
                   {mode === mixed && (
                     <small>Alternate between German → English and English → German.</small>
                   )}
@@ -557,8 +539,15 @@ export function Study(props: StudyProps) {
         </div>
       ) : !card ? (
         <div className="panel block center">
-          <Summary run={run} errors={errors} hard={hard} quiz={quiz} daily={daily} retry={retry} />
-          {undoButton}
+          <Summary
+            next={next}
+            run={run}
+            errors={errors}
+            hard={hard}
+            quiz={quiz}
+            daily={daily}
+            retry={retry}
+          />
           <button className="box back" onClick={reset}>
             Back to {title.toLowerCase()}
           </button>
@@ -568,36 +557,40 @@ export function Study(props: StudyProps) {
           <div className="panel block center">
             <div className="between">
               {current} / {roundLength} · {'level' in card.w ? card.w.level : 'Phrase'}
-              {undoButton}
               <Favorite {...controls(props, card.w)} />
             </div>
             <progress aria-label="Current question" value={current} max={roundLength} />
-            {card.retryOf !== undefined && (
-              <div className="retry-label">{daily ? 'Second chance' : 'Try again'}</div>
+            {secondChance && <div className="retry-label">Second chance</div>}
+            {!quiz && run.length > firstCount && (
+              <small className="repeat-progress">
+                Extra practice · {index + 1 - originalsSeen} / {run.length - firstCount}
+              </small>
             )}
             {!quiz ? (
               <Flashcard
                 card={card}
-                english={task === decks[0]}
+                english={task === decks[0] || task === listening}
                 shown={shown}
                 flip={() => reveal(!shown)}
               />
             ) : (
               <>
                 <p>{card.label}</p>
-                <h2>
-                  {card.prompt}{' '}
-                  {(card.prompt === card.speak || converting) && <Sound value={card.prompt} />}
-                </h2>
-                {daily &&
-                  !shown &&
-                  card.choices.length === 0 &&
-                  (p.entries[card.w.rank]?.skills?.find((s) => s.mode === task)?.misses ?? 0) >=
-                    2 && (
-                    <details className="guide">
-                      <summary>Show a hint</summary>Starts with “{card.answer.slice(0, 1)}…”
-                    </details>
-                  )}
+                {audio ? (
+                  <Sound value={card.speak} listen />
+                ) : (
+                  <h2>
+                    {card.prompt}{' '}
+                    {(card.prompt === card.speak || converting) && <Sound value={card.prompt} />}
+                  </h2>
+                )}
+                {card.cue && <p>{card.cue}</p>}
+                {daily && !shown && <Hint card={card} misses={misses} />}
+                {!shown && daily && (
+                  <button className="skip" onClick={() => submit('')}>
+                    I don’t know
+                  </button>
+                )}
                 {!shown ? (
                   card.choices.length ? (
                     <div className="choices">
@@ -639,11 +632,11 @@ export function Study(props: StudyProps) {
                       card={card}
                       answer={answer}
                       correct={!!correct}
-                      compare={compareWording && !correct}
+                      compare={compareWording && !correct && !skipped}
                       english={task === decks[0]}
                     />
                     {card.explain && <p>{card.explain}</p>}
-                    {compareWording && !correct ? (
+                    {compareWording && !correct && !skipped ? (
                       <div className="choices">
                         <button className="box" onClick={() => advance(0)}>
                           Needs work
@@ -653,7 +646,11 @@ export function Study(props: StudyProps) {
                         </button>
                       </div>
                     ) : (
-                      <button autoFocus className="primary" onClick={() => advance(2)}>
+                      <button
+                        autoFocus
+                        className="primary"
+                        onClick={() => advance(skipped ? 0 : 2)}
+                      >
                         Continue
                       </button>
                     )}
@@ -671,7 +668,7 @@ export function Study(props: StudyProps) {
                     <span className="wide">{i + 1} · </span>
                     {r}
                   </span>
-                  <small>{delayLabel(intervalDays(p.entries[card.w.rank] ?? blank, i))}</small>
+                  <small>{ratingText(i, card, p.entries[card.w.rank])}</small>
                 </button>
               ))}
             </div>

@@ -233,6 +233,7 @@ test('formal phrases carry through to typed translation and daily progress', asy
   await navigate(page, 'Phrases')
   await typeText(page.getByLabel('Search phrases'), 'How are you?')
   await press(button(page, 'Formal · Sie'))
+  await expect(page.getByText('Learning history')).toHaveCount(0)
   await expect(page.getByText('Wie geht es Ihnen?', { exact: true })).toBeVisible()
   await expect(page.getByText('Wie geht’s dir?', { exact: true })).toHaveCount(0)
   await fits(page)
@@ -298,7 +299,7 @@ test('a paused singular drill survives reload and a missed article reaches Revie
   await expect(page.getByText('No scheduled reviews due')).toBeVisible()
 })
 
-test('five flashcards, progress, undo and a saved personal goal', async ({ page }) => {
+test('five flashcards, stable progress and a saved personal goal', async ({ page }) => {
   await navigate(page, 'Progress')
   await press(button(page, 'Edit goal'))
   const goal = page.getByLabel('Answers per day')
@@ -319,9 +320,7 @@ test('five flashcards, progress, undo and a saved personal goal', async ({ page 
     await press(button(page, /Got it/))
   }
   await expect(page.getByText('Daily goal reached')).toBeVisible()
-  await press(button(page, 'Undo rating'))
-  await expect(bar).toHaveAttribute('value', '5')
-  await press(button(page, /Got it/))
+  await expect(button(page, 'Undo rating')).toHaveCount(0)
   await navigate(page, 'Progress')
   await page.reload()
   await expect(page.getByText('5 / 5 answers')).toBeVisible()
@@ -393,6 +392,7 @@ test('new phrase pronunciation requests the full formal wording and explains mis
   await navigate(page, 'Phrases')
   await typeText(page.getByLabel('Search phrases'), 'Can I help you?')
   await press(button(page, 'Formal · Sie'))
+  await expect(page.getByText('Learning history')).toHaveCount(0)
   const sound = button(page, 'Pronounce Kann ich Ihnen helfen?')
   // Stub the device boundary only. The real button must create a German utterance.
   await page.evaluate(() => {
@@ -465,7 +465,8 @@ test('flip the card in both directions and recover a difficult word after resumi
   await press(button(page, /^Practice/))
   await scrollToControl(button(page, 'Start practice'))
   await tapHere(button(page, 'Start practice'))
-  await tapHere(page.getByText('der Fall', { exact: true }))
+  await tapHere(page.getByRole('heading', { level: 2, name: /der Fall/ }))
+  await press(page.getByText('Examples and notes'))
   await expect(page.getByText('The case served as an example.')).toBeVisible()
   await expect(button(page, 'Pronounce Der Fall diente als Beispiel.')).toBeVisible()
   await fits(page)
@@ -473,12 +474,14 @@ test('flip the card in both directions and recover a difficult word after resumi
   await expect(page.getByText('The case served as an example.')).toHaveCount(0)
   await press(button(page, 'Reveal answer'))
   await press(button(page, /Hard/))
-  await expect(page.getByText('Try again')).toBeVisible()
+  await expect(page.getByText('Try again')).toHaveCount(0)
+  await expect(page.getByText(/Extra practice · 1 \//)).toBeVisible()
   await press(button(page, 'Pause'))
   await expect(page.getByText('1 / 20 answers')).toBeVisible()
   await page.reload()
   await press(button(page, 'Resume'))
-  await expect(page.getByText('Try again')).toBeVisible()
+  await expect(page.getByText('Try again')).toHaveCount(0)
+  await expect(page.getByText(/Extra practice · 1 \//)).toBeVisible()
   await press(button(page, 'Reveal answer'))
   await press(button(page, /Got it/))
   await expect(page.getByText('1 of 1 improved on the second try')).toBeVisible()
@@ -494,12 +497,13 @@ test('mixed flashcards alternate directions and reinsert an Again card after thr
   await scrollToControl(button(page, 'Start practice'))
   await tapHere(button(page, 'Start practice'))
   const prompt = page.getByRole('heading', { level: 2 })
-  const initial = await prompt.innerText()
+  const initial = await prompt.textContent()
   const directions = []
   for (let i = 0; i < 6; i++) {
     if (i === 4) {
-      await expect(page.getByText('Try again')).toBeVisible()
-      await expect(prompt).toHaveText(initial)
+      await expect(page.getByText('Try again')).toHaveCount(0)
+      await expect(page.getByText(/Extra practice · 1 \//)).toBeVisible()
+      await expect(prompt).toHaveText(initial!)
     } else directions.push(await page.getByText(/^Translate into (English|German)$/).innerText())
     await press(button(page, 'Reveal answer'))
     await press(button(page, i === 0 ? /Again/ : /Got it/))
@@ -556,4 +560,129 @@ test('expand a verb, compare tenses and reach all four spoken examples', async (
   for (const example of await examples.all())
     await expect(example.getByRole('button', { name: /Pronounce/ })).toBeVisible()
   await fits(page)
+})
+
+test('sentence gaps reveal the spoken original and keep the first round separate', async ({
+  page,
+}) => {
+  await typeText(page.getByLabel('Search words'), 'anfangen')
+  await press(button(page, /^Practice/))
+  await choose(page.getByLabel('Practice mode', { exact: true }), 'Sentence gaps')
+  await scrollToControl(button(page, 'Start practice'))
+  await tapHere(button(page, 'Start practice'))
+  await expect(page.getByText('Ich ___ mit der Arbeit an.')).toBeVisible()
+  await press(button(page, 'Show a hint'))
+  await expect(page.getByRole('status')).toContainText('Starts with')
+  await press(button(page, 'Reveal answer'))
+  await expect(button(page, 'Pronounce Ich fing mit der Arbeit an.')).toBeVisible()
+  await fits(page)
+  await tapHere(button(page, /Again/))
+  await expect(page.getByRole('progressbar', { name: 'Current question' })).toHaveAttribute(
+    'max',
+    '1',
+  )
+  await press(button(page, 'Reveal answer'))
+  await press(button(page, /Got it/))
+  await expect(page.getByText('1 recovered')).toBeVisible()
+  await expect(page.getByText('100%', { exact: true })).toBeVisible()
+})
+test('review recommends an early mistake and offers a second chance after skipping', async ({
+  page,
+}) => {
+  await typeText(page.getByLabel('Search words'), 'der Fall')
+  await press(button(page, /^Practice/))
+  await scrollToControl(button(page, 'Start practice'))
+  await tapHere(button(page, 'Start practice'))
+  await press(button(page, 'Reveal answer'))
+  await press(button(page, /Again/))
+  await navigate(page, 'Review')
+  await expect(page.getByText('Review your mistakes')).toBeVisible()
+  await tapHere(button(page, 'Start review'))
+  await press(button(page, 'I don’t know'))
+  await expect(page.getByText('Correct answer')).toBeVisible()
+  await press(button(page, 'Continue'))
+  await expect(page.getByText('Second chance')).toBeVisible()
+  await typeText(page.getByLabel('Your answer'), 'case')
+  await press(button(page, 'Check answer'))
+  await press(button(page, 'Continue'))
+  await expect(page.getByText('0%', { exact: true })).toBeVisible()
+  await expect(page.getByText('100%', { exact: true })).toBeVisible()
+  await expect(page.getByText('3 / 20 answers')).toBeVisible()
+  await fits(page)
+})
+test('listening and transcription use German audio without showing the answer first', async ({
+  page,
+}) => {
+  await typeText(page.getByLabel('Search words'), 'der Fall')
+  await press(button(page, /^Practice/))
+  await choose(page.getByLabel('Practice mode', { exact: true }), 'Listening')
+  await scrollToControl(button(page, 'Start practice'))
+  await tapHere(button(page, 'Start practice'))
+  await page.evaluate(() => {
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: {
+        getVoices: () => [{ lang: 'de-DE' }],
+        cancel() {},
+        speak(u: SpeechSynthesisUtterance) {
+          document.body.dataset.played = u.lang + ' ' + u.text
+        },
+      },
+    })
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', {
+      configurable: true,
+      value: class {
+        constructor(public text: string) {}
+      },
+    })
+  })
+  for (const phase of ['Listen', 'Transcribe']) {
+    await expect(page.getByText('der Fall', { exact: true })).toHaveCount(0)
+    await press(button(page, 'Play German audio'))
+    await expect(page.locator('body')).toHaveAttribute('data-played', 'de-DE der Fall')
+    if (phase === 'Listen') {
+      await press(button(page, 'Reveal answer'))
+      await expect(page.getByText('case, instance, fall')).toBeVisible()
+      await press(button(page, /Got it/))
+      await navigate(page, 'Review')
+      await page.evaluate(() => delete document.body.dataset.played)
+      await press(button(page, 'Transcription · 1'))
+    }
+  }
+  await typeText(page.getByLabel('Your answer'), 'der Fall')
+  await press(button(page, 'Check answer'))
+  await expect(page.getByText('Correct!')).toBeVisible()
+  await press(button(page, 'Continue'))
+  await expect(page.getByText('2 / 20 answers')).toBeVisible()
+})
+
+test('verb review moves from choosing a conjugation to typing one', async ({ page }) => {
+  await typeText(page.getByLabel('Search words'), 'anfangen')
+  await choose(page.getByLabel('Learning status', { exact: true }), 'Learning')
+  await navigate(page, 'Review')
+  const forms: Record<string, string[]> = {
+    Präsens: ['fange an', 'fängst an', 'fängt an', 'fangen an', 'fangt an', 'fangen an'],
+    Perfekt: ['habe', 'hast', 'hat', 'haben', 'habt', 'haben'].map((f) => f + ' angefangen'),
+    Präteritum: ['fing an', 'fingst an', 'fing an', 'fingen an', 'fingt an', 'fingen an'],
+    'Futur I': ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'].map((f) => f + ' anfangen'),
+  }
+  for (const round of [1, 2]) {
+    await press(button(page, 'Verb forms · 1'))
+    const tense = (
+      await page.getByText(/^(Präsens|Perfekt|Präteritum|Futur I) · anfangen/).innerText()
+    ).split(' · ')[0]
+    const person = (await page.getByRole('heading', { level: 2 }).innerText()).split(' ')[0]
+    const response =
+      forms[tense][['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie'].indexOf(person)]
+    if (round === 1) await press(button(page, response))
+    else {
+      await typeText(page.getByLabel('Your answer'), response)
+      await press(button(page, 'Check answer'))
+    }
+    await expect(page.getByText('Correct!')).toBeVisible()
+    await press(button(page, 'Continue'))
+    await expect(page.getByText('100%', { exact: true })).toBeVisible()
+    await press(button(page, 'Back to daily review'))
+  }
+  await expect(page.getByText('2 / 20 answers')).toBeVisible()
 })

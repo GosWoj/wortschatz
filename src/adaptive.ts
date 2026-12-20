@@ -1,4 +1,14 @@
 import {
+  audioCards,
+  hint,
+  verbCards,
+  sentenceCards,
+  dictation,
+  listening,
+  gaps,
+  conjugations,
+} from './drills.ts'
+import {
   catalogue,
   day,
   dateKey,
@@ -25,11 +35,16 @@ export const focuses = [
   'Difficult words',
   'Grammar',
   'Everyday phrases',
+  conjugations,
+  dictation,
 ] as const
 export type Focus = (typeof focuses)[number]
 const grammarModes = [decks[2], decks[3], singular, decks[4], quizzes[2], decks[5], decks[6]]
 
 export function cardsFor(w: Item, mode: string, register = 'Both') {
+  if (mode === listening || mode === dictation) return audioCards(w, mode, register)
+  if (mode === gaps) return 'german' in w ? [] : sentenceCards(w)
+  if (mode === conjugations) return 'german' in w ? [] : verbCards(w)
   return 'german' in w ? phraseCards(w, mode, register) : questions(w, mode)
 }
 
@@ -40,7 +55,7 @@ export function mixedDeck(items: Item[], register: string) {
 
 function grammarFor(w: Item) {
   if ('german' in w) return []
-  return grammarModes.flatMap((mode) => questions(w, mode))
+  return [...grammarModes.flatMap((mode) => questions(w, mode)), ...verbCards(w)]
 }
 
 export function reviewPools(p: Progress, due: Item[]) {
@@ -61,7 +76,13 @@ export function reviewPools(p: Progress, due: Item[]) {
       const e = p.entries[w.rank]
       return !('german' in w) && (e?.incorrect >= 2 || e?.skills?.some((s) => s.rating < 2))
     }),
-    Grammar: active.filter((w) => grammarFor(w).length > 0),
+    Grammar: active.filter(
+      (w) =>
+        !('german' in w) &&
+        (w.verbs.length > 0 || grammarModes.some((m) => questions(w, m).length)),
+    ),
+    [conjugations]: active.filter((w) => !('german' in w) && w.verbs.length > 0),
+    [dictation]: active,
     'Everyday phrases': active.filter((w) => 'german' in w),
   }
   return pools
@@ -73,9 +94,10 @@ export function reviewCard(
   focus: Focus,
   position: number,
 ): Card {
-  const grammar = grammarFor(w)
+  if (focus === dictation) return shuffle(audioCards(w, dictation))[0]
+  const grammar = focus === conjugations ? cardsFor(w, conjugations) : grammarFor(w)
   const candidates =
-    focus === 'Grammar'
+    focus === 'Grammar' || focus === conjugations
       ? grammar
       : [
           ...translations.flatMap((mode) => cardsFor(w, mode)),
@@ -87,15 +109,59 @@ export function reviewCard(
       ?.filter((s) => s.rating < 2)
       .sort((a, b) => a.rating - b.rating || b.misses - a.misses || a.last - b.last) ?? []
   for (const s of weak) {
-    const same = candidates.filter((c) => c.mode === s.mode)
+    const special =
+      [dictation, listening, gaps].includes(s.mode) && focus !== 'Grammar' && focus !== conjugations
+    const same = special
+      ? cardsFor(w, s.mode === listening ? dictation : s.mode)
+      : candidates.filter((c) => c.mode === s.mode)
     const card =
       same.find((c) => c.prompt === s.prompt && (!s.label || c.label === s.label)) ?? same[0]
-    if (card) return card
+    if (card) return s.mode === listening ? { ...card, mode: listening } : card
   }
   // No history for this skill yet. Rotate through eligible tasks as the item matures.
   const kinds = [...new Set(candidates.map((c) => c.mode))]
   const kind = kinds[((entry?.reviews ?? 0) + position) % kinds.length]
-  return shuffle(candidates.filter((c) => c.mode === kind))[0]
+  const chosen = shuffle(candidates.filter((c) => c.mode === kind))[0]
+  const known = entry?.skills?.some((s) => s.mode === kind && s.rating === 2)
+  return known && chosen.choices.length ? { ...chosen, choices: [] } : chosen
+}
+
+export function recommended(due: Item[], mistakes: Item[]) {
+  return [...new Set([...due, ...mistakes])]
+}
+
+function related(card: Card): Card {
+  if (card.mode === decks[2] && card.solution) {
+    return {
+      ...card,
+      label: 'Give the noun with its article',
+      prompt: card.w.en,
+      answer: card.solution,
+      accepted: [card.solution],
+      choices: [],
+    }
+  }
+  if (card.mode === conjugations || card.mode === decks[4]) {
+    const others = cardsFor(card.w, card.mode).filter(
+      (c) => c.label === card.label && c.answer !== card.answer,
+    )
+    if (others.length) return shuffle(others)[0]
+  }
+  if (card.mode === decks[0])
+    return {
+      ...card,
+      label: 'Recall the English meaning',
+      cue: 'Starts with ' + card.answer[0] + '…',
+    }
+  if (card.mode === decks[1])
+    return {
+      ...card,
+      label: card.label + ' · Complete the German word or phrase',
+      cue: hint(card, 2),
+    }
+  if (card.mode === singular)
+    return { ...card, prompt: card.w.en, label: 'Give the singular with its article' }
+  return card
 }
 
 export function withRetry(cards: Card[], index: number, daily: boolean) {
@@ -103,7 +169,8 @@ export function withRetry(cards: Card[], index: number, daily: boolean) {
   if (card.retryOf !== undefined || cards.some((c) => c.retryOf === index)) return cards
   const next = cards.slice()
   const position = daily ? next.length : Math.min(index + 4, next.length)
-  next.splice(position, 0, { ...card, choices: shuffle(card.choices), retryOf: index })
+  const repeat = daily ? related(card) : card
+  next.splice(position, 0, { ...repeat, choices: shuffle(repeat.choices), retryOf: index })
   return next
 }
 
@@ -121,6 +188,14 @@ export function results(cards: Card[], errors: number[], hard: number[]) {
     difficult,
     recovered,
     pending,
+    finalAccuracy: Math.round(
+      (100 *
+        original.filter((i) => {
+          const repeat = cards.findIndex((c) => c.retryOf === i)
+          return !errors.includes(repeat < 0 ? i : repeat)
+        }).length) /
+        original.length,
+    ),
     accuracy: Math.round((100 * correct) / original.length),
   }
 }

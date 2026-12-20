@@ -273,7 +273,7 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: clamp(170px, 29vh, 300px);
+  min-height: clamp(145px, 24svh, 220px);
   overflow-wrap: anywhere;
 }
 .flash-face.turning {
@@ -312,8 +312,9 @@
   min-height: 44px;
   border-radius: 24px;
   padding: 0 18px;
-  background: var(--tint);
-  margin: 12px auto;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 0 auto;
 }
 .flash-example {
   margin-top: 14px;
@@ -343,8 +344,8 @@
 }
 .results .accuracy {
   display: block;
-  font-size: 38px;
-  margin-top: 12px;
+  font-size: 30px;
+  margin-top: 2px;
 }
 .study .results p {
   margin: 8px 0;
@@ -438,5 +439,178 @@
   }
   .flash-example {
     font-size: 15px;
+  }
+}
+.session .panel:has(.answer-side) {
+  background: color-mix(in srgb, var(--tint) 48%, var(--card));
+}
+.session .rating-bar .box {
+  padding-inline: 3px;
+  min-height: 58px;
+  border-color: color-mix(in srgb, currentColor 32%, var(--line));
+}
+.session .rating-bar button:first-child {
+  color: var(--wrong);
+  background: var(--wrong-bg);
+}
+.session .rating-bar button:nth-child(2) {
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 11%, var(--card));
+}
+.session .rating-bar button:last-child {
+  color: var(--right);
+  background: var(--right-bg);
+}
+.session .rating-bar small {
+  color: inherit;
+}
+.card-hint,
+.skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.card-hint button,
+.skip,
+.card-notes summary,
+.review-home summary,
+.recap summary {
+  cursor: pointer;
+  line-height: 1.45;
+  padding: 12px 4px;
+  font-weight: 600;
+  min-height: 44px;
+  color: var(--green);
+}
+.skip {
+  color: var(--muted);
+}
+.card-hint span {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.card-notes {
+  width: 100%;
+  margin-top: 10px;
+  border-top: 1px solid var(--stroke);
+}
+.card-notes .flash-example {
+  margin: 0 0 6px;
+  background: var(--card);
+}
+.auxiliary {
+  color: var(--blue);
+}
+.session .audio-prompt {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  margin: 12px auto;
+  min-height: 50px;
+}
+.review-home .review-overview {
+  padding: 14px 18px 6px;
+}
+.review-overview h2 {
+  font-size: 23px;
+}
+.review-overview p {
+  margin: 4px 0 12px;
+}
+.review-overview .box {
+  margin: 12px auto;
+}
+.review-size .switch {
+  margin: 0 auto 10px;
+}
+.review-size summary {
+  font-size: 13px;
+  color: var(--muted);
+}
+.forecast {
+  padding: 5px 16px;
+}
+.forecast > div {
+  margin: 4px 0 12px;
+}
+.focus-list h3 {
+  margin-top: 0;
+}
+.focus-list button {
+  padding: 6px 0;
+  margin-top: 4px;
+}
+.scores,
+.breakdown {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+.scores > div,
+.breakdown span {
+  flex: 1;
+  background: var(--soft);
+  border-radius: 12px;
+  padding: 10px 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.scores > div:last-child {
+  color: var(--right);
+  background: var(--right-bg);
+}
+.scores .accuracy {
+  color: inherit;
+}
+.breakdown span {
+  background: none;
+  padding: 4px 0;
+}
+.breakdown span + span {
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+}
+.recap {
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+.results .missed-answer {
+  overflow-wrap: anywhere;
+}
+.session .repeat-progress {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .flash-body {
+    padding-bottom: 0;
+  }
+  .session .flash-face h2 {
+    margin: 10px 0 6px;
+  }
+  .session .flash-face .sound {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .session .card-notes p {
+    margin: 4px 0;
+  }
+  .session .panel:has(.flash-body) {
+    padding: 10px 14px;
+  }
+  .review-home {
+    gap: 10px;
+  }
+  .session .panel:has(.feedback) > p {
+    margin: 8px auto;
+  }
+  .session .panel:has(.feedback) h2 {
+    margin: 8px 0 14px;
+  }
+  .session .feedback p {
+    margin: 8px 0 12px;
   }
 }
