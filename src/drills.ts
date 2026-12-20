@@ -13,6 +13,15 @@ export function audioCards(w: Item, mode: string, register = 'Both'): Card[] {
   return texts.map((text) => ({
     w,
     mode,
+    ...('german' in w
+      ? {
+          register: w.german.shared
+            ? ('shared' as const)
+            : text === w.german.formal
+              ? ('formal' as const)
+              : ('informal' as const),
+        }
+      : {}),
     label: mode === listening ? 'Listen and recall the meaning' : 'Write what you hear in German',
     prompt: '',
     answer: mode === listening ? w.en : text,
@@ -31,6 +40,8 @@ export function sentenceCards(w: Word): Card[] {
     return {
       w,
       mode: gaps,
+      verb: v.verb,
+      tense: 'Präteritum',
       label: 'Präteritum · ' + v.verb,
       prompt: line.replace(' ' + finite + ' ', ' ___ ').replace(' ' + finite + '.', ' ___.'),
       answer: finite,
@@ -53,6 +64,9 @@ export function verbCards(w: Word): Card[] {
           {
             w,
             mode: conjugations,
+            verb: v.verb,
+            tense: name,
+            person: persons[i],
             label: name + ' · ' + v.verb + ' – ' + v.en,
             prompt: persons[i] + ' ___',
             answer: form,

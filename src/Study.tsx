@@ -1,3 +1,4 @@
+import { dimension, sameSkill } from './identity.ts'
 import { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react'
 import { listening, gaps, conjugations, dictation } from './drills.ts'
 import {
@@ -11,6 +12,7 @@ import {
   situations,
   missedItems,
   type Item,
+  type Rating,
 } from './model.ts'
 import {
   decks,
@@ -211,14 +213,21 @@ export function Study(props: StudyProps) {
   const current = secondChance ? index - firstCount + 1 : originalsSeen
   const roundLength = secondChance ? run!.length - firstCount : firstCount
   const converting = quiz && conversions.includes(task)
-  const compareWording = converting || (quiz && translations.includes(task))
+  const compareWording = converting || (quiz && (translations.includes(task) || task === listening))
   const correct = card && accepts(card, answer)
   const audio = task === dictation || task === listening
   const skipped = shown && !answer && quiz
-  const origin = card?.retryOf !== undefined ? run![card.retryOf] : card
-  const skill = { mode: task, prompt: origin?.prompt ?? '', label: origin?.label }
+  // Grade a different grammatical person on its own merits. Reworded
+  // prompts for the same answer retain the original skill.
+  const origin = card?.retryOf !== undefined && !card.person ? run![card.retryOf] : card
+  const skill = {
+    ...dimension(origin ?? {}),
+    mode: task,
+    prompt: origin?.prompt ?? '',
+    label: origin?.label,
+  }
   const misses = card
-    ? (p.entries[card.w.rank]?.skills?.find((s) => s.mode === task)?.misses ?? 0)
+    ? (p.entries[card.w.rank]?.skills?.find((s) => sameSkill(s, skill))?.misses ?? 0)
     : 0
   function reset() {
     miss([])
@@ -265,7 +274,7 @@ export function Study(props: StudyProps) {
       else miss([...errors, index])
     }
   }
-  function advance(n: number) {
+  function advance(n: Rating) {
     if (!card || !shown || !run) return
     if (!quiz || compareWording) {
       const when = Date.now(),
@@ -294,7 +303,8 @@ export function Study(props: StudyProps) {
         document.querySelector('dialog[open]')
       )
         return
-      if (!quiz && shown && /^[1-3]$/.test(e.key)) advance(+e.key - 1)
+      if (!quiz && shown && /^[1-3]$/.test(e.key))
+        advance(e.key === '1' ? 0 : e.key === '2' ? 1 : 2)
       if (e.target instanceof HTMLElement && e.target.closest('summary')) return
       if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return
       if (e.code === 'Space' || e.key === 'Enter') {
@@ -614,7 +624,7 @@ export function Study(props: StudyProps) {
                         aria-label="Your answer"
                         enterKeyHint="done"
                         autoCorrect="off"
-                        lang={task === decks[0] ? 'en' : 'de'}
+                        lang={task === decks[0] || task === listening ? 'en' : 'de'}
                         spellCheck={false}
                         placeholder="Your answer"
                         autoComplete="off"
@@ -633,7 +643,7 @@ export function Study(props: StudyProps) {
                       answer={answer}
                       correct={!!correct}
                       compare={compareWording && !correct && !skipped}
-                      english={task === decks[0]}
+                      english={task === decks[0] || task === listening}
                     />
                     {card.explain && <p>{card.explain}</p>}
                     {compareWording && !correct && !skipped ? (
@@ -663,12 +673,12 @@ export function Study(props: StudyProps) {
           {!quiz && shown && (
             <div className="rating-bar">
               {ratings.map((r, i) => (
-                <button key={r} className="box" onClick={() => advance(i)}>
+                <button key={r} className="box" onClick={() => advance(i as Rating)}>
                   <span>
                     <span className="wide">{i + 1} · </span>
                     {r}
                   </span>
-                  <small>{ratingText(i, card, p.entries[card.w.rank])}</small>
+                  <small>{ratingText(i as Rating, card, p.entries[card.w.rank])}</small>
                 </button>
               ))}
             </div>

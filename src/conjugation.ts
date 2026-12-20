@@ -21,5 +21,5 @@ export function conjugate(v: Verb) {
     { name: 'Perfekt', forms: compound(v.auxiliary, v.participle), example: v.lines[0] },
     { name: 'Präteritum', forms: v.pastForms, example: v.lines[1] },
     { name: 'Futur I', forms: compound('werden', infinitive), example: v.lines[2] },
-  ]
+  ] as const
 }

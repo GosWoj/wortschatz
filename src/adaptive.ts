@@ -1,3 +1,4 @@
+import { sameSkill } from './identity.ts'
 import {
   audioCards,
   hint,
@@ -94,7 +95,13 @@ export function reviewCard(
   focus: Focus,
   position: number,
 ): Card {
-  if (focus === dictation) return shuffle(audioCards(w, dictation))[0]
+  if (focus === dictation) {
+    const audio = audioCards(w, dictation)
+    const missed = entry?.skills?.find((s) => s.mode === dictation && s.rating === 0)
+    return (
+      audio.find((c) => missed && sameSkill({ ...c, mode: dictation }, missed)) ?? shuffle(audio)[0]
+    )
+  }
   const grammar = focus === conjugations ? cardsFor(w, conjugations) : grammarFor(w)
   const candidates =
     focus === 'Grammar' || focus === conjugations
@@ -111,12 +118,9 @@ export function reviewCard(
   for (const s of weak) {
     const special =
       [dictation, listening, gaps].includes(s.mode) && focus !== 'Grammar' && focus !== conjugations
-    const same = special
-      ? cardsFor(w, s.mode === listening ? dictation : s.mode)
-      : candidates.filter((c) => c.mode === s.mode)
-    const card =
-      same.find((c) => c.prompt === s.prompt && (!s.label || c.label === s.label)) ?? same[0]
-    if (card) return s.mode === listening ? { ...card, mode: listening } : card
+    const same = special ? cardsFor(w, s.mode) : candidates.filter((c) => c.mode === s.mode)
+    const card = same.find((c) => sameSkill({ ...c, mode: s.mode }, s)) ?? same[0]
+    if (card) return card
   }
   // No history for this skill yet. Rotate through eligible tasks as the item matures.
   const kinds = [...new Set(candidates.map((c) => c.mode))]

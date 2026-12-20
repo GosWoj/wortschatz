@@ -1,7 +1,7 @@
 import { hint, listening, gaps } from './drills.ts'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { RotateCw } from 'lucide-react'
-import { blank, intervalDays, delayLabel, phrases, type Entry } from './model.ts'
+import { blank, intervalDays, delayLabel, phrases, type Rating, type Entry } from './model.ts'
 import { Sound } from './shared.tsx'
 import type { Card } from './practice.ts'
 import examples from './exampleTranslations.json'
@@ -26,7 +26,7 @@ function example(card: Card) {
   if (phrase) return [phrase.de, phrase.en]
 }
 
-export function ratingText(rating: number, card: Card, entry: Entry = blank) {
+export function ratingText(rating: Rating, card: Card, entry: Entry = blank) {
   if (rating === 0) return card.retryOf === undefined ? 'Repeat soon' : 'In 10 min'
   if (rating === 1) return card.retryOf === undefined ? 'Repeat later' : 'Review later'
   if (entry.skills?.some((s) => s.mode !== card.mode && s.rating === 0)) return 'Review soon'

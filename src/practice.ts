@@ -1,5 +1,6 @@
 import { variants, normalize, type Item, type Phrase, type Word } from './model.ts'
-export const persons = ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie']
+import { persons, type Dimension } from './identity.ts'
+export { persons }
 export const tenses = ['Perfekt', 'Präteritum', 'Futur I']
 export const decks = [
   'German → English',
@@ -22,7 +23,7 @@ export const quizzes = [
   'Singular → Plural',
   singular,
 ]
-export type Card = {
+export type Card = Dimension & {
   cue?: string
   mode?: string
   retryOf?: number
@@ -176,6 +177,11 @@ export function questions(w: Word, mode: string) {
           [form],
           persons[i] + ' ' + form,
         )
+        Object.assign(result[result.length - 1], {
+          verb: v.verb,
+          tense: 'Präsens',
+          person: persons[i],
+        })
       })
     if (mode === quizzes[2])
       v.lines.forEach((line, i) => {
@@ -255,6 +261,7 @@ export function phraseCards(w: Phrase, mode: string, register: string): Card[] {
     const answer = reverse ? text : w.en
     return {
       ...base,
+      register: w.german.shared ? 'shared' : text === w.german.formal ? 'formal' : 'informal',
       label: mode + ' · ' + label,
       prompt: reverse ? w.en : text,
       answer,

@@ -1,3 +1,6 @@
+import { z } from 'zod'
+import { count, dimensions, timestamp } from './schema.ts'
+import { dimension, sameSkill, type Dimension } from './identity.ts'
 import phraseData from './phrases.json' with { type: 'json' }
 import data from './words.json' with { type: 'json' }
 export type Word = (typeof data)[number]
@@ -28,11 +31,12 @@ export const blank = {
   next: 0,
   interval: 0,
 }
-export type Skill = {
+export type Rating = 0 | 1 | 2
+export type Skill = Dimension & {
   mode: string
   prompt: string
   label?: string
-  rating: number
+  rating: Rating
   misses: number
   last: number
 }
@@ -54,15 +58,11 @@ export function mark(e: Entry, status: string, now = Date.now()) {
   const interval = status === statuses[2] ? 30 : 0
   return { ...e, status, interval, next: status === statuses[0] ? 0 : now + interval * day }
 }
-export function intervalDays(e: Entry, rating: number) {
+export function intervalDays(e: Entry, rating: Rating) {
+  if (![0, 1, 2].includes(rating)) throw new RangeError('Invalid rating')
   return Math.min(
     365,
-    [
-      1 / 144,
-      Math.max(0.5, e.interval * 0.6),
-      Math.max(1, e.interval * 2),
-      Math.max(4, e.interval * 3),
-    ][rating],
+    [1 / 144, Math.max(0.5, e.interval * 0.6), Math.max(1, e.interval * 2)][rating],
   )
 }
 export function delayLabel(days: number) {
@@ -73,9 +73,9 @@ export function delayLabel(days: number) {
 export function review(
   p: Progress,
   id: number,
-  rating: number,
+  rating: Rating,
   now = Date.now(),
-  task?: Pick<Skill, 'mode' | 'prompt' | 'label'>,
+  task?: Dimension & Pick<Skill, 'mode' | 'prompt' | 'label'>,
 ): Progress {
   const e = p.entries[id] ?? blank
   const days = intervalDays(e, rating)
@@ -91,8 +91,9 @@ export function review(
   }
   if (task) {
     const skills = e.skills ?? []
-    const previous = skills.find((s) => s.mode === task.mode)
+    const previous = skills.find((s) => sameSkill(s, task))
     const result = {
+      ...dimension(task),
       mode: task.mode,
       prompt: task.prompt,
       ...(task.label && { label: task.label }),
@@ -100,7 +101,7 @@ export function review(
       misses: (previous?.misses ?? 0) + Number(rating === 0),
       last: now,
     }
-    entry.skills = [result, ...skills.filter((s) => s.mode !== task.mode)]
+    entry.skills = [result, ...skills.filter((s) => s !== previous)]
     // A correct answer in another skill must not postpone a missed one.
     for (const skill of entry.skills.slice(1)) {
       if (skill.rating === 0) {
@@ -116,46 +117,43 @@ export function review(
     activity: { ...p.activity, [key]: (p.activity[key] ?? 0) + 1 },
   }
 }
+const skillSchema = z.object({
+  ...dimensions,
+  mode: z.string(),
+  prompt: z.string(),
+  label: z.string().optional(),
+  rating: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+  misses: count,
+  last: timestamp,
+})
+const entrySchema = z
+  .object({
+    status: z.string().refine((value) => statuses.includes(value)),
+    favorite: z.boolean(),
+    reviews: count,
+    correct: count,
+    incorrect: count,
+    last: timestamp,
+    next: timestamp,
+    interval: z.number().min(0).max(365),
+    // Allow all persons and tenses of multiple verb variants in one record.
+    skills: z.array(skillSchema).max(256).optional(),
+  })
+  .refine((e) => e.correct + e.incorrect === e.reviews)
+const backupSchema = z.object({
+  version: z.literal(1),
+  target: z.int().min(1).max(1000).optional(),
+  entries: z.record(
+    z
+      .string()
+      .regex(/^[1-9]\d*$/)
+      .refine((id) => byId.has(Number(id))),
+    entrySchema,
+  ),
+  activity: z.record(z.iso.date(), count),
+})
 export function parseBackup(raw: string): Progress {
-  const p = JSON.parse(raw)
-  const object = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v)
-  const count = (n: number) => Number.isSafeInteger(n) && n >= 0
-  if (p?.version !== 1 || !object(p.entries) || !object(p.activity)) throw Error('Invalid file')
-  if (p.target !== undefined && (!Number.isInteger(p.target) || p.target < 1 || p.target > 1000))
-    throw Error('Invalid target')
-  for (const [id, e] of Object.entries<Entry>(p.entries)) {
-    if (
-      !/^[1-9]\d*$/.test(id) ||
-      !byId.has(+id) ||
-      !e ||
-      !statuses.includes(e.status) ||
-      typeof e.favorite !== 'boolean' ||
-      ![e.reviews, e.correct, e.incorrect, e.last, e.next].every(count) ||
-      e.next > 8.64e15 ||
-      e.last > 8.64e15 ||
-      e.correct + e.incorrect !== e.reviews ||
-      (e.skills !== undefined &&
-        (!Array.isArray(e.skills) ||
-          e.skills.length > 32 ||
-          e.skills.some(
-            (s) =>
-              !s ||
-              typeof s.mode !== 'string' ||
-              typeof s.prompt !== 'string' ||
-              (s.label !== undefined && typeof s.label !== 'string') ||
-              !count(s.last) ||
-              !count(s.misses) ||
-              ![0, 1, 2].includes(s.rating),
-          ))) ||
-      !Number.isFinite(e.interval) ||
-      e.interval < 0 ||
-      e.interval > 365
-    )
-      throw Error('Invalid word')
-  }
-  for (const [date, n] of Object.entries<number>(p.activity))
-    if (!/^\d{4}-\d\d-\d\d$/.test(date) || !count(n)) throw Error('Invalid activity')
-  return p
+  return backupSchema.parse(JSON.parse(raw))
 }
 export function save(store: Pick<Storage, 'setItem'>, p: Progress) {
   store.setItem(storageKey, JSON.stringify(p))

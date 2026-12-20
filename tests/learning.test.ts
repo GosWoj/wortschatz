@@ -86,7 +86,7 @@ test('intervals increase with success, then reset after a lapse', () => {
   assert.deepEqual([e.reviews, e.correct, e.incorrect], [7, 6, 1])
   assert.equal(mark(e, 'Not learned').next, 0)
   assert.equal(mark(blank, 'Learning', now).next, now)
-  assert.ok(review(empty, 2, 1, now).entries[2].next < review(empty, 2, 3, now).entries[2].next)
+  assert.ok(review(empty, 2, 1, now).entries[2].next < review(empty, 2, 2, now).entries[2].next)
 })
 test('storage round trip with favorites and activity, reject malformed backups', () => {
   const cache = new Map<string, string>()
@@ -194,7 +194,7 @@ test('filter on both languages, situation, register, favorites and learning stat
   assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 90)
 })
 test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
-  for (let i = 0; i < 4; i++) {
+  for (const i of [0, 1, 2] as const) {
     const before = review(empty, 1001, 2, 1700000000000)
     const now = 1700000010000
     const after = review(before, 1001, i, now)

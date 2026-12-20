@@ -1,3 +1,8 @@
+import { z } from 'zod'
+import { dimensions, count } from './schema.ts'
+import { decks, quizzes, conversions, mixed } from './practice.ts'
+import { focuses } from './adaptive.ts'
+import { listening, gaps, dictation, conjugations } from './drills.ts'
 import { byId, type Entry } from './model.ts'
 import type { Card } from './practice.ts'
 
@@ -18,47 +23,71 @@ export type Session = {
 export function encodeSession(session: Session) {
   return JSON.stringify({ ...session, run: session.run.map((c) => ({ ...c, w: c.w.rank })) })
 }
+const modes = new Set([
+  ...decks,
+  ...quizzes,
+  ...conversions,
+  mixed,
+  ...focuses,
+  listening,
+  gaps,
+  dictation,
+  conjugations,
+])
+const mode = z.string().refine((value) => modes.has(value))
+const savedCard = z.object({
+  ...dimensions,
+  mode: mode.optional(),
+  w: count.refine((id) => byId.has(id)),
+  label: z.string(),
+  prompt: z.string(),
+  answer: z.string().min(1),
+  solution: z.string().optional(),
+  explain: z.string(),
+  speak: z.string(),
+  accepted: z.array(z.string()).min(1),
+  choices: z.array(z.string()),
+  retryOf: count.optional(),
+  cue: z.string().optional(),
+})
+const savedSession = z.object({
+  run: z.array(savedCard).min(1).max(100),
+  index: count,
+  answer: z.string(),
+  shown: z.boolean(),
+  score: count,
+  quiz: z.boolean(),
+  sentences: z.boolean(),
+  mode,
+  hard: z.array(count).optional(),
+  errors: z.array(count),
+})
 export function decodeSession(raw: string | null): Session | null {
   if (!raw) return null
   try {
-    const s = JSON.parse(raw)
+    const s = savedSession.parse(JSON.parse(raw))
     if (
-      !Array.isArray(s.run) ||
-      s.run.length > 100 ||
-      !Number.isInteger(s.index) ||
-      s.index < 0 ||
       s.index >= s.run.length ||
-      (s.hard !== undefined &&
-        (!Array.isArray(s.hard) ||
-          s.hard.some((i: number) => !Number.isInteger(i) || i < 0 || i >= s.index))) ||
-      !Array.isArray(s.errors) ||
-      s.errors.some((i: number) => !Number.isInteger(i) || i < 0 || i > s.index) ||
-      (s.undo && (s.index === 0 || s.run[s.index - 1]?.w !== s.undo.id)) ||
-      typeof s.answer !== 'string' ||
-      typeof s.mode !== 'string' ||
-      typeof s.shown !== 'boolean' ||
-      typeof s.quiz !== 'boolean' ||
-      typeof s.sentences !== 'boolean' ||
-      !Number.isInteger(s.score)
+      s.hard?.some((i) => i >= s.index) ||
+      s.errors.some((i) => i > s.index)
     )
       return null
-    for (const [i, card] of s.run.entries()) {
+    const origins = new Set<number>()
+    for (const [index, c] of s.run.entries()) {
+      const origin = c.retryOf
+      if (origin === undefined) continue
       if (
-        !byId.has(card.w) ||
-        (card.retryOf !== undefined &&
-          (!Number.isInteger(card.retryOf) ||
-            card.retryOf < 0 ||
-            card.retryOf >= i ||
-            s.run[card.retryOf].w.rank !== card.w)) ||
-        !Array.isArray(card.choices) ||
-        !Array.isArray(card.accepted) ||
-        typeof card.prompt !== 'string' ||
-        typeof card.answer !== 'string'
+        origin >= index ||
+        origin >= s.index ||
+        origins.has(origin) ||
+        s.run[origin]?.retryOf !== undefined ||
+        s.run[origin]?.w !== c.w
       )
         return null
-      card.w = byId.get(card.w)
+      origins.add(origin)
     }
-    return s
+    if (s.run.length - origins.size > 50) return null
+    return { ...s, undo: null, run: s.run.map((c) => ({ ...c, w: byId.get(c.w)! })) }
   } catch {
     return null
   }
