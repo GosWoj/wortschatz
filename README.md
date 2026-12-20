@@ -10,6 +10,7 @@ Use Node.js 26.15.1 (see `.nvmrc`) with npm and Python 3.10+ available as `pytho
 
 ```sh
 npm ci
+npm ci --prefix tooling
 npm run dev
 ```
 
@@ -23,9 +24,35 @@ npm run preview
 
 ## Testing
 
-Run `npm test` before changing the app and again after your edits. It regenerates the vocabulary, runs the Node tests for data and learning logic, then runs the React component tests with Vitest, Testing Library and jsdom. The Pages workflow runs these tests before building, then tests the built site before deployment.
+Run `npm test` before editing the app. It regenerates the workbook data, checks the Python converter against valid and damaged inputs, then runs the Node and React component tests. Use `npm run test:components` for a faster feedback loop.
 
-Use `npm run test:components` for a quicker check while editing components. These tests simulate browser storage, scrolling and speech services. Check visual layout and actual audio playback in a browser. Run `npm run build` to type-check the app and tests and produce the production bundle.
+### Release checks
+
+Pull requests and pushes to main run the same checks. Only main can deploy. Use the Node version from `.nvmrc` and install the browsers below. The app builds with TypeScript 7. The isolated `tooling` package uses TypeScript 6 for the ESLint parser.
+
+| Command | What it checks |
+| --- | --- |
+| `npm run check` | TypeScript, Prettier, ESLint, React Hooks rules, Stylelint and Knip |
+| `npm test` | Workbook conversion, learning logic, persistence and React behaviour |
+| `npm run mutation` | Four deliberate faults in temporary copies of grading and session code must trigger the expected assertions |
+| `npm run build` then `npm run budget` | Production build and gzip limits of 230 KiB for JavaScript and 16 KiB for CSS |
+| `npm run test:e2e` | Desktop and mobile flows against the production build, including axe checks on Practice and Review |
+| `npm run coverage` | Istanbul runs all three JavaScript test suites against an instrumented copy and checks both coverage thresholds |
+
+Use `npm run coverage -- --unit` to skip browsers. Open `coverage/unit-components/index.html` or `coverage/combined/index.html` for per-file reports. GitHub Actions retains reports for seven days. The percentages cover application TypeScript and TSX. Python, CSS, data and build files are outside these figures.
+
+| Minimum coverage | Lines | Branches | Functions | Statements |
+| --- | ---: | ---: | ---: | ---: |
+| Unit and component | 91% | 84% | 89% | 89% |
+| Combined | 94% | 88% | 92% | 92% |
+
+### Code organisation
+
+- `src/library` owns the catalogue, filters, word details and pagination. `src/shared` holds common controls and appearance preferences.
+- `src/study` owns exercise definitions, question generation and the session reducer. Keep grading separate from rendering. Save a graded answer immediately. Batch draft writes and flush them on pause or page hide.
+- `src/progress` owns skill identity, scheduling and backup validation. Keep exercise IDs stable when renaming labels. Version 1 backups without a structured identity fall back to the original prompt and label until graded again. They cannot recover previously overwritten mistakes.
+- Strict TypeScript applies throughout. `tsconfig.indexed.json` lists the modules that also check missing array and dictionary entries. Extend it as modules adopt the stricter checks. ESLint warns above 300 nonblank lines. Split by responsibility and document decisions that affect grading or data compatibility.
+- Use independent expected answers in regression tests. Cover a failed answer, resume, retry and backup recovery whenever a change affects those paths. Review weekly Dependabot updates for both npm packages and GitHub Actions.
 
 ### End-to-end tests
 
@@ -41,7 +68,7 @@ Playwright starts a local preview of `dist` under `/wortschatz/` on port 4173. E
 
 The tests use wheel input on desktop, touch swipes on Android and incremental scrolling in mobile WebKit. They check that a real tap or click reaches the dropdown, verify its open state where the browser exposes it, and select with the keyboard. Tapping Import must open the file chooser. A reduced viewport simulates the keyboard. The speech test checks the requested German text and voice and the missing-voice warning. Use physical devices to confirm audio quality and native keyboard and picker behaviour.
 
-Each test has a 30-second limit locally and in CI. All three profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
+Run `npm run test:live` after deployment to check the published site in fresh, isolated browser contexts. Each test has a 30-second limit locally and in CI. All three profiles must pass before GitHub Actions uploads the tested build to Pages. Failed tests save screenshots and traces in `test-results/`. GitHub Actions keeps the `playwright-failures` artifact for seven days.
 
 ## Study
 

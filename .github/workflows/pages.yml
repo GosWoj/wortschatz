@@ -21,6 +21,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            tooling/package-lock.json
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
@@ -28,6 +31,7 @@ jobs:
       - run: npm ci --prefix tooling
       - run: npm run check
       - run: npm test
+      - run: npm run mutation
       - run: npm run build
       - run: npm run budget
       - run: git diff --exit-code -- src/words.json

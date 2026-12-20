@@ -103,7 +103,7 @@ try {
   run('vitest', 'run')
   collect('unit')
   collect('component')
-  report('unit-components', { lines: 84, statements: 82, functions: 84, branches: 81 })
+  report('unit-components', { lines: 91, statements: 89, functions: 89, branches: 84 })
   if (!process.argv.includes('--unit')) {
     // A reload discards the old document's counters. Capture them first.
     for (const file of globSync('tests/e2e/**/*.spec.ts', { cwd: dir })) {
@@ -127,7 +127,7 @@ try {
     run('vite', 'build')
     run('playwright', 'test')
     collect('browser')
-    report('combined', { lines: 93, statements: 91, functions: 91, branches: 88 })
+    report('combined', { lines: 94, statements: 92, functions: 92, branches: 88 })
   }
 } finally {
   rmSync(dir, { recursive: true, force: true })

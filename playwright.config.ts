@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
-const baseURL = 'http://127.0.0.1:4173/wortschatz/'
+const live = process.env.WORT_LIVE === '1'
+const baseURL = live ? 'https://goswoj.github.io/wortschatz/' : 'http://127.0.0.1:4173/wortschatz/'
 export default defineConfig({
   testDir: 'tests/e2e',
   forbidOnly: !!process.env.CI,
@@ -13,8 +14,10 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['iPhone 13'] } },
     { name: 'android', use: { ...devices['Pixel 5'] } },
   ],
-  webServer: {
-    command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base /wortschatz/',
-    url: baseURL,
-  },
+  webServer: live
+    ? undefined
+    : {
+        command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --base /wortschatz/',
+        url: baseURL,
+      },
 })

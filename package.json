@@ -15,7 +15,8 @@
     "check": "tsc && tsc -p tsconfig.indexed.json && prettier --check src tests scripts/*.mjs tooling/*.mjs *.config.ts && npm run lint && npm run check:dead",
     "coverage": "node scripts/coverage.mjs",
     "budget": "node scripts/budget.mjs",
-    "mutation": "node scripts/mutations.mjs"
+    "mutation": "node scripts/mutations.mjs",
+    "test:live": "WORT_LIVE=1 playwright test"
   },
   "repository": {
     "type": "git",
