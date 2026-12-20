@@ -1,10 +1,11 @@
+import { Details } from './Details.tsx'
 import { useState, useMemo } from 'react'
 import { Eye, EyeOff, ChevronDown, ChevronRight } from 'lucide-react'
-import { initial, filterWords, classes, type Filters } from './model.ts'
+import { initial, filterWords, classes, type Filters } from '../model.ts'
 import { Browse, type BrowseProps } from './Browse.tsx'
-import { Status, Favorite, controls, Details, Sound, type Props } from './shared.tsx'
+import { Status, Favorite, controls, Sound, type Props } from '../shared/shared.tsx'
 import { useBatches } from './useBatches.ts'
-import { WordPanel } from './Appearance.tsx'
+import { WordPanel } from '../shared/Appearance.tsx'
 export function Explorer(props: Props & BrowseProps) {
   const { filters: f, set, p } = props
   const { hidden, toggleEnglish } = props.display

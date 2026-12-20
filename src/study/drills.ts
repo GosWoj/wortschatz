@@ -1,7 +1,7 @@
 import { conjugate } from './conjugation.ts'
-import type { Item, Word } from './model.ts'
+import type { Item, Word } from '../model.ts'
 import { persons, shuffle, phraseCards, decks, type Card } from './practice.ts'
-import sentences from './exampleTranslations.json' with { type: 'json' }
+import sentences from '../exampleTranslations.json' with { type: 'json' }
 
 export const listening = 'Listening'
 export const gaps = 'Sentence gaps'

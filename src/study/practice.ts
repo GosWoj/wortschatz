@@ -1,5 +1,5 @@
-import { variants, normalize, type Item, type Phrase, type Word } from './model.ts'
-import { persons, type Dimension } from './identity.ts'
+import { variants, normalize, type Item, type Phrase, type Word } from '../model.ts'
+import { persons, type Dimension } from '../progress/identity.ts'
 export { persons }
 const tenses = ['Perfekt', 'Präteritum', 'Futur I']
 export const decks = [

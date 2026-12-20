@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useScrollNavigation } from './useScrollNavigation'
+import { useRef, useState, useMemo } from 'react'
 import {
-  AlignJustify,
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
   Eye,
   EyeOff,
   Layers,
-  LayoutGrid,
-  List,
   Search,
   SlidersHorizontal,
   Star,
@@ -30,11 +28,11 @@ import {
   registers,
   type Filters,
   type Progress,
-} from './model.ts'
-import { layouts, type Display } from './display.ts'
-import { Select } from './shared.tsx'
+} from '../model.ts'
+import { type Display } from '../shared/display.ts'
+import { Select } from '../shared/shared.tsx'
 
-const viewIcons = { Cards: LayoutGrid, List, Compact: AlignJustify }
+import { WordLayout } from './WordLayout'
 export type BrowseProps = {
   display: Display
   filters: Filters
@@ -58,7 +56,7 @@ export function Browse({
   phrases?: boolean
 }) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const [showTop, setShowTop] = useState(false)
+  const showTop = useScrollNavigation()
   const sheet = useRef<HTMLDialogElement>(null)
   const [draft, change] = useState(f)
   const defaults = phrases ? phraseInitial : initial
@@ -85,51 +83,10 @@ export function Browse({
     [draft, p, phrases],
   )
   const activeCount = active.length + Number(!!f.status)
-  const view = () => (
-    <div className="switch" role="group" aria-label="Word layout">
-      {layouts.map((name) => {
-        const Icon = viewIcons[name]
-        return (
-          <button
-            key={name}
-            title={name}
-            aria-label={name}
-            aria-pressed={d.layout === name}
-            onClick={() => d.setLayout(name)}
-          >
-            <Icon size={16} />
-            <span>{name}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
   function apply(value: Partial<Filters>) {
     patch(value)
     window.scrollTo(0, 0)
   }
-  useEffect(() => {
-    let last = window.scrollY
-    const app = document.querySelector('.app')!
-    function updateTopButton() {
-      setShowTop(window.scrollY >= 2 * window.innerHeight)
-    }
-    function scroll() {
-      updateTopButton()
-      const y = Math.max(0, window.scrollY)
-      if (Math.abs(y - last) < 9 && y > 65) return
-      app.classList.toggle('scrolled', y > 65 && y > last)
-      last = y
-    }
-    updateTopButton()
-    window.addEventListener('resize', updateTopButton)
-    window.addEventListener('scroll', scroll, { passive: true })
-    return () => {
-      window.removeEventListener('resize', updateTopButton)
-      window.removeEventListener('scroll', scroll)
-      app.classList.remove('scrolled')
-    }
-  }, [])
   return (
     <>
       <div className="heading browse-heading">
@@ -320,7 +277,7 @@ export function Browse({
             {d.hidden ? <Eye size={17} /> : <EyeOff size={17} />}
             {d.hidden ? 'Show English' : 'Hide English'}
           </button>
-          {!phrases && view()}
+          {!phrases && <WordLayout display={d} />}
         </div>
       </div>
       {phrases && (

@@ -1,4 +1,4 @@
-import { words, type Word } from './model.ts'
+import { words, type Word } from '../model.ts'
 
 type Verb = Word['verbs'][number]
 const auxiliaries = new Map(

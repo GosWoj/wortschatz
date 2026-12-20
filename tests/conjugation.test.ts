@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { words } from '../src/model.ts'
-import { conjugate } from '../src/conjugation.ts'
+import { conjugate } from '../src/study/conjugation.ts'
 
 const verbs = words.flatMap((w) => w.verbs)
 const tables = (verb: string) => conjugate(verbs.find((v) => v.verb === verb)!)

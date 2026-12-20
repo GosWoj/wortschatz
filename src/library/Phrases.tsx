@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Eye, EyeOff, ArrowUpRight } from 'lucide-react'
-import { filterPhrases, phraseInitial, variants, words, type Filters } from './model.ts'
+import { filterPhrases, phraseInitial, variants, words, type Filters } from '../model.ts'
 import { Browse, type BrowseProps } from './Browse.tsx'
-import { controls, DetailSection, Status, Sound, Favorite, type Props } from './shared.tsx'
+import { controls, DetailSection, Status, Sound, Favorite, type Props } from '../shared/shared.tsx'
 import { useBatches } from './useBatches.ts'
 
 export function Phrases(props: Props & BrowseProps & { show: (id: number) => void }) {

@@ -1,8 +1,9 @@
+import { Details } from '../library/Details.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Palette, X, Check, PanelRight, Rows2 } from 'lucide-react'
 import { details, palettes, layouts, type Display } from './display.ts'
-import type { Word } from './model.ts'
-import { Details, Sound } from './shared.tsx'
+import type { Word } from '../model.ts'
+import { Sound } from './shared.tsx'
 
 export function Appearance({ display: d }: { display: Display }) {
   const [detail, choose] = useState(d.detail)

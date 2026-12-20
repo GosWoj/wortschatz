@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Target } from 'lucide-react'
-import { dateKey, type Progress } from './model.ts'
+import { dateKey, type Progress } from '../model.ts'
 
 export function Goal({ p, change }: { p: Progress; change?: (target: number) => void }) {
   const [editing, edit] = useState(false)

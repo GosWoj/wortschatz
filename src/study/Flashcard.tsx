@@ -1,10 +1,10 @@
 import { hint, listening, gaps } from './drills.ts'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { RotateCw } from 'lucide-react'
-import { blank, intervalDays, delayLabel, phrases, type Rating, type Entry } from './model.ts'
-import { Sound } from './shared.tsx'
+import { blank, intervalDays, delayLabel, phrases, type Rating, type Entry } from '../model.ts'
+import { Sound } from '../shared/shared.tsx'
 import type { Card } from './practice.ts'
-import examples from './exampleTranslations.json'
+import examples from '../exampleTranslations.json'
 
 const translations: Record<string, string> = examples
 const sentences = Object.entries(translations)

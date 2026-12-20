@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { expect, test, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Study } from '../src/Study'
+import { Study } from '../src/study/Study'
 import { empty, words, phrases, review, type Item } from '../src/model'
-import { sessionKey } from '../src/session'
+import { sessionKey } from '../src/study/session'
 
 const fall = words.find((w) => w.de === 'der Fall')!
 const button = (name: string | RegExp) => screen.getByRole('button', { name })

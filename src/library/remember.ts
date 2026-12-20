@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { z } from 'zod'
-import type { Filters } from './model.ts'
+import type { Filters } from '../model.ts'
 
 export function useFilters(key: string, defaults: Filters) {
   const [filters, set] = useState(() => {

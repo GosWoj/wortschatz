@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { words, phrases, empty, review } from '../src/model.ts'
-import { recommended, reviewCard, withRetry, results, reviewPools } from '../src/adaptive.ts'
+import { recommended, reviewCard, withRetry, results, reviewPools } from '../src/study/adaptive.ts'
 import {
   audioCards,
   sentenceCards,
@@ -10,7 +10,7 @@ import {
   dictation,
   conjugations,
   hint,
-} from '../src/drills.ts'
+} from '../src/study/drills.ts'
 const gehen = words.find((w) => w.de === 'gehen')!
 const fall = words.find((w) => w.de === 'der Fall')!
 

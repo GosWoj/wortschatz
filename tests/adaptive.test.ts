@@ -7,10 +7,17 @@ import {
   reviewPools,
   withRetry,
   upcoming,
-} from '../src/adaptive.ts'
+} from '../src/study/adaptive.ts'
 import { day, empty, words, phrases, parseBackup, review } from '../src/model.ts'
-import { conversions, decks, phraseCards, questions, quizzes, singular } from '../src/practice.ts'
-import { decodeSession, encodeSession } from '../src/session.ts'
+import {
+  conversions,
+  decks,
+  phraseCards,
+  questions,
+  quizzes,
+  singular,
+} from '../src/study/practice.ts'
+import { decodeSession, encodeSession } from '../src/study/session.ts'
 import examples from '../src/exampleTranslations.json' with { type: 'json' }
 
 const fall = words.find((w) => w.de === 'der Fall')!

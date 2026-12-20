@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, MessageCircleQuestion } from 'lucide-react'
-import { Sound } from './shared.tsx'
+import { Sound } from '../shared/shared.tsx'
 import type { Card } from './practice.ts'
 
 export function Feedback({

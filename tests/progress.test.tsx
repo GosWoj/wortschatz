@@ -1,8 +1,8 @@
 import { test, vi, expect } from 'vitest'
 import { act, render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Goal } from '../src/Goal'
-import { Dashboard } from '../src/Progress'
+import { Goal } from '../src/progress/Goal'
+import { Dashboard } from '../src/progress/Progress'
 import { empty, dateKey, review, phrases } from '../src/model'
 
 test('over-target answers remain visible while the bar caps and resets at local midnight', () => {

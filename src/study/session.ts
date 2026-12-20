@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { dimensions, count } from './schema.ts'
+import { dimensions, count } from '../progress/schema.ts'
 import { decks, quizzes, conversions, mixed } from './practice.ts'
 import { focuses } from './adaptive.ts'
 import { listening, gaps, dictation, conjugations } from './drills.ts'
-import { byId } from './model.ts'
+import { byId } from '../model.ts'
 import type { Card } from './practice.ts'
 
 export type Session = {

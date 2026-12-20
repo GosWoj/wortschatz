@@ -1,8 +1,8 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { vi, test, expect } from 'vitest'
-import { Sound } from '../src/shared'
-import { Feedback } from '../src/Feedback'
-import { questions } from '../src/practice'
+import { Sound } from '../src/shared/shared'
+import { Feedback } from '../src/study/Feedback'
+import { questions } from '../src/study/practice'
 import { words } from '../src/model'
 
 function speech() {

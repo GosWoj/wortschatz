@@ -1,4 +1,4 @@
-import { sameSkill } from './identity.ts'
+import { sameSkill } from '../progress/identity.ts'
 import {
   audioCards,
   hint,
@@ -17,7 +17,7 @@ import {
   type Entry,
   type Item,
   type Progress,
-} from './model.ts'
+} from '../model.ts'
 import {
   conversions,
   decks,

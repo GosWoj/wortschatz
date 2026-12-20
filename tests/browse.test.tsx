@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { vi, test, expect } from 'vitest'
-import { Explorer } from '../src/Explorer'
-import { Phrases } from '../src/Phrases'
-import { Appearance } from '../src/Appearance'
-import { useDisplay } from '../src/display'
-import { useFilters } from '../src/remember'
+import { Explorer } from '../src/library/Explorer'
+import { Phrases } from '../src/library/Phrases'
+import { Appearance } from '../src/shared/Appearance'
+import { useDisplay } from '../src/shared/display'
+import { useFilters } from '../src/library/remember'
 import { empty, initial, phraseInitial, words, phrases } from '../src/model'
 
 function Library({ sentences = false }) {

@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { words, phrases, empty, review, parseBackup, ratings } from '../src/model.ts'
-import { decodeSession } from '../src/session.ts'
-import { verbCards, audioCards, dictation, listening } from '../src/drills.ts'
-import { reviewCard, reviewPools } from '../src/adaptive.ts'
+import { decodeSession } from '../src/study/session.ts'
+import { verbCards, audioCards, dictation, listening } from '../src/study/drills.ts'
+import { reviewCard, reviewPools } from '../src/study/adaptive.ts'
 const gehen = words.find((w) => w.de === 'gehen')!
 const cards = verbCards(gehen)
 const perf = cards.find((c) => c.answer === 'bist gegangen')!

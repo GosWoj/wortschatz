@@ -9,8 +9,8 @@ import {
   dateKey,
   parseBackup,
   statuses,
-} from './model.ts'
-import type { Props } from './shared.tsx'
+} from '../model.ts'
+import type { Props } from '../shared/shared.tsx'
 export function Dashboard({
   p,
   update,

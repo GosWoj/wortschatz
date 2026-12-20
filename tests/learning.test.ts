@@ -14,7 +14,7 @@ import {
   day,
   mark,
 } from '../src/model.ts'
-import { questions, quizzes, decks, accepts } from '../src/practice.ts'
+import { questions, quizzes, decks, accepts } from '../src/study/practice.ts'
 
 void test('all rank relationships and distinct verb variants', () => {
   assert.deepEqual(
@@ -118,7 +118,7 @@ import {
   intervalDays,
   dateKey,
 } from '../src/model.ts'
-import { phraseCards, conversions, matchesExample } from '../src/practice.ts'
+import { phraseCards, conversions, matchesExample } from '../src/study/practice.ts'
 
 void test('phrase IDs, form pairs and related links stay independent of frequency ranks', () => {
   assert.equal(phrases.length, 150)
@@ -207,7 +207,7 @@ void test('all three rating intervals match the schedule and count once', () => 
 })
 
 import { toggleStatus, missedItems } from '../src/model.ts'
-import { encodeSession, decodeSession } from '../src/session.ts'
+import { encodeSession, decodeSession } from '../src/study/session.ts'
 
 void test('filter away both studied statuses across words and phrases', () => {
   const status = toggleStatus(toggleStatus('', 'Mastered'), 'Learning')

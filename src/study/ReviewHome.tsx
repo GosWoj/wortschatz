@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import { focuses, recommended, reviewPools, upcoming, type Focus } from './adaptive.ts'
-import type { Item, Progress } from './model.ts'
+import type { Item, Progress } from '../model.ts'
 
 export function ReviewHome({
   p,
