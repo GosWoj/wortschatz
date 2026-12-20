@@ -85,3 +85,56 @@ void test('a v1 skill without dimensions upgrades on the next matching answer', 
   assert.equal(skills?.[0].tense, 'Perfekt')
   assert.equal(skills?.[0].misses, 1)
 })
+
+void test('all forms of gehen have independent prompts, audio and answers', () => {
+  const subjects = ['ich', 'du', 'er/sie/es', 'wir', 'ihr', 'sie/Sie']
+  const matrix = {
+    Präsens: ['gehe', 'gehst', 'geht', 'gehen', 'geht', 'gehen'],
+    Perfekt: ['bin', 'bist', 'ist', 'sind', 'seid', 'sind'].map((aux) => aux + ' gegangen'),
+    Präteritum: ['ging', 'gingst', 'ging', 'gingen', 'gingt', 'gingen'],
+    'Futur I': ['werde', 'wirst', 'wird', 'werden', 'werdet', 'werden'].map(
+      (aux) => aux + ' gehen',
+    ),
+  }
+  assert.equal(cards.length, 24)
+  for (const [tense, answers] of Object.entries(matrix))
+    answers.forEach((answer, i) => {
+      const card = cards.find((c) => c.tense === tense && c.person === subjects[i])
+      assert.equal(card?.answer, answer)
+      assert.equal(card.speak, subjects[i].split('/')[0] + ' ' + answer)
+      assert.equal(card.prompt, subjects[i] + ' ___')
+      assert.ok(card.choices.includes(answer))
+    })
+})
+void test('stored exercise IDs survive a display label change', () => {
+  const p = review(empty, gehen.rank, 0, 100, task(perf))
+  const raw = JSON.stringify(p).replace('"Verb forms"', '"Previously labelled"')
+  const saved = parseBackup(raw)
+  assert.equal(
+    reviewCard(gehen, saved.entries[gehen.rank], 'Previous mistakes', 0).answer,
+    perf.answer,
+  )
+})
+void test('reject duplicate error indices and retries referencing a different word', () => {
+  const original = { ...perf, w: gehen.rank }
+  const second = { ...original, retryOf: 0 }
+  const valid = {
+    index: 1,
+    run: [original, second],
+    errors: [0],
+    answer: '',
+    shown: false,
+    quiz: true,
+    sentences: false,
+    mode: 'Verb forms',
+  }
+  assert.ok(decodeSession(JSON.stringify(valid)))
+  for (const change of [
+    { errors: [0, 0] },
+    { errors: [1] },
+    { hard: [0] },
+    { run: [original, { ...second, w: 1 }] },
+    { run: [original, second, second] },
+  ])
+    assert.equal(decodeSession(JSON.stringify({ ...valid, ...change })), null)
+})

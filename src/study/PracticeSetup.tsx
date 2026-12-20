@@ -62,7 +62,7 @@ export function PracticeSetup({
   const [focusMissed, setFocusMissed] = useState(location.hash === '#missed')
   const missed = useMemo(() => missedItems(p), [p])
   const baseMode = mode === mixed ? exercise.toEnglish : mode
-  const groups = useMemo(
+  const eligible = useMemo(
     () =>
       source
         .filter((w) =>
@@ -70,8 +70,18 @@ export function PracticeSetup({
             ? !topic || w.topic === topic
             : (!kind || w.kind.includes(kind)) && (!level || level === w.level),
         )
-        .map((w) => cardsFor(w, baseMode, register))
-        .filter((group) => group.length),
+        .filter((w) => {
+          // Avoid constructing every tense and person before sampling a session.
+          if (baseMode === exercise.verbs || baseMode === exercise.present)
+            return 'verbs' in w && w.verbs.length > 0
+          if (
+            baseMode === exercise.toEnglish ||
+            baseMode === exercise.toGerman ||
+            baseMode === listening
+          )
+            return true
+          return cardsFor(w, baseMode, register).length > 0
+        }),
     [source, kind, level, topic, register, baseMode],
   )
   function begin() {
@@ -82,24 +92,18 @@ export function PracticeSetup({
       /* Continue in memory. */
     }
 
+    const selected = shuffle(eligible).slice(0, size)
     start(
       mode === mixed
-        ? mixedDeck(
-            shuffle(groups)
-              .slice(0, size)
-              .map((group) => group[0].w),
-            register,
-          )
-        : shuffle(groups)
-            .slice(0, size)
-            .map((group) => {
-              const q = shuffle(group)[0]
-              return { ...q, choices: shuffle(q.choices) }
-            }),
+        ? mixedDeck(selected, register)
+        : selected.map((w) => {
+            const card = shuffle(cardsFor(w, baseMode, register))[0]
+            return { ...card, choices: shuffle(card.choices) }
+          }),
     )
   }
   const targeted = focusMissed && missed.length > 0
-  const total = targeted ? missed.length : groups.length
+  const total = targeted ? missed.length : eligible.length
   const count = Math.min(size, total)
   return (
     <div className="panel block setup">

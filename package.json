@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "scripts": {
-    "test": "npm run data && node --test tests/*.test.ts && npm run test:components",
+    "test": "npm run data && python3 -m unittest discover -s scripts && node --test tests/*.test.ts && npm run test:components",
     "data": "python3 scripts/convert.py",
     "dev": "vite",
     "build": "npm run data && tsc && vite build",
@@ -14,7 +14,8 @@
     "check:dead": "tooling/node_modules/.bin/knip",
     "check": "tsc && tsc -p tsconfig.indexed.json && prettier --check src tests scripts/*.mjs tooling/*.mjs *.config.ts && npm run lint && npm run check:dead",
     "coverage": "node scripts/coverage.mjs",
-    "budget": "node scripts/budget.mjs"
+    "budget": "node scripts/budget.mjs",
+    "mutation": "node scripts/mutations.mjs"
   },
   "repository": {
     "type": "git",

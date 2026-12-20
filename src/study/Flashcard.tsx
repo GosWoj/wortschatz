@@ -1,3 +1,4 @@
+import { sameSkill } from '../progress/identity.ts'
 import { hint, listening, gaps } from './drills.ts'
 import { useState, useLayoutEffect, useRef } from 'react'
 import { RotateCw } from 'lucide-react'
@@ -9,10 +10,19 @@ import examples from '../exampleTranslations.json'
 const translations: Record<string, string> = examples
 const sentences = Object.entries(translations)
 
+function verbFor(card: Card) {
+  const w = card.w
+  if ('german' in w) return
+  return (
+    w.verbs.find((v) =>
+      card.verb ? card.verb === v.verb : card.label.includes('· ' + v.verb + ' –'),
+    ) ?? w.verbs[0]
+  )
+}
 function example(card: Card) {
   const w = card.w
   if ('german' in w) return
-  const verb = w.verbs.find((v) => card.label.includes('· ' + v.verb + ' –')) ?? w.verbs[0]
+  const verb = verbFor(card)
   if (verb) {
     const line = verb.lines[1]
     if (translations[line]) return [line, translations[line]]
@@ -30,7 +40,10 @@ function example(card: Card) {
 export function ratingText(rating: Rating, card: Card, entry: Entry = blank) {
   if (rating === 0) return card.retryOf === undefined ? 'Repeat soon' : 'In 10 min'
   if (rating === 1) return card.retryOf === undefined ? 'Repeat later' : 'Review later'
-  if (entry.skills?.some((s) => s.mode !== card.mode && s.rating === 0)) return 'Review soon'
+  if (
+    entry.skills?.some((s) => s.rating === 0 && !sameSkill(s, { ...card, mode: card.mode ?? '' }))
+  )
+    return 'Review soon'
   const days = intervalDays(entry, rating)
   return days === 1 ? 'Tomorrow' : 'In ' + delayLabel(days)
 }
@@ -84,8 +97,7 @@ export function Flashcard({
   const expression = 'phrase' in w && w.phrase ? w.phrase.split(' = ') : null
   const solution = card.solution ?? card.answer
   const original = audio ? card.speak : card.prompt
-  const verb =
-    'verbs' in w ? (w.verbs.find((v) => card.label.includes('· ' + v.verb)) ?? w.verbs[0]) : null
+  const verb = verbFor(card)
   return (
     <div
       className={'flash-body ' + (shown ? 'answer-side' : 'prompt-side')}

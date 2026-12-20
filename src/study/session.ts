@@ -62,7 +62,10 @@ export function decodeSession(raw: string | null): Session | null {
   if (!raw) return null
   try {
     const s = savedSession.parse(JSON.parse(raw))
+    const grades = [...s.errors, ...(s.hard ?? [])]
     if (
+      new Set(grades).size !== grades.length ||
+      (!s.shown && s.errors.includes(s.index)) ||
       s.index >= s.run.length ||
       s.hard?.some((i) => i >= s.index) ||
       s.errors.some((i) => i > s.index)

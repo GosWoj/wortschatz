@@ -1,9 +1,11 @@
+import { ratingText } from '../src/study/Flashcard'
+import { verbCards } from '../src/study/drills'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { vi, test, expect } from 'vitest'
 import { Sound } from '../src/shared/shared'
 import { Feedback } from '../src/study/Feedback'
 import { questions } from '../src/study/practice'
-import { words } from '../src/model'
+import { words, empty, review } from '../src/model'
 
 function speech() {
   const speak = vi.fn<(utterance: { onerror: (event: { error: string }) => void }) => void>()
@@ -66,4 +68,23 @@ test('interrupted speech is harmless but a voice failure warns the learner', () 
   expect(screen.queryByRole('alert')).toBeNull()
   void act(() => utterance.onerror({ error: 'voice-unavailable' }))
   expect(screen.getByRole('alert').textContent).toMatch(/English audio unavailable/)
+})
+test('replay cancels active speech before starting another utterance', () => {
+  const { speak, cancel } = speech()
+  render(<Sound value="die Fälle" />)
+  const play = screen.getByRole('button')
+  fireEvent.click(play)
+  fireEvent.click(play)
+  expect(speak).toHaveBeenCalledTimes(2)
+  expect(cancel.mock.invocationCallOrder[1]).toBeGreaterThan(speak.mock.invocationCallOrder[0])
+  expect(cancel.mock.invocationCallOrder[1]).toBeLessThan(speak.mock.invocationCallOrder[1])
+})
+test('a different missed person keeps the rating preview due soon', () => {
+  const verb = words.find((w) => w.de === 'gehen')!
+  const cards = verbCards(verb)
+  const missed = cards.find((c) => c.answer === 'bist gegangen')!
+  const other = cards.find((c) => c.answer === 'bin gegangen')!
+  const p = review(empty, verb.rank, 0, 100, { ...missed, mode: 'Verb forms' })
+  expect(ratingText(2, other, p.entries[verb.rank])).toBe('Review soon')
+  expect(ratingText(2, missed, p.entries[verb.rank])).toBe('Tomorrow')
 })

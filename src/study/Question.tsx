@@ -85,7 +85,7 @@ export function Question(props: QuestionProps) {
     return () => window.removeEventListener('keydown', key)
   })
   return (
-    <div key={index} className="session">
+    <div className="session">
       <div className="panel block center">
         <div className="between">
           {current} / {roundLength} · {'level' in card.w ? card.w.level : 'Phrase'}
