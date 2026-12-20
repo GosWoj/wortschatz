@@ -86,8 +86,7 @@ export function Study(props: StudyProps) {
   const [run, start] = useState<Card[] | null>(null)
   const [index, move] = useState(0),
     [answer, type] = useState(''),
-    [shown, reveal] = useState(false),
-    [score, points] = useState(0)
+    [shown, reveal] = useState(false)
   const [paused, pause] = useState(() => readSession(daily))
   const [errors, miss] = useState<number[]>([])
   const [saveError, report] = useState(false)
@@ -109,8 +108,6 @@ export function Study(props: StudyProps) {
             index,
             answer,
             shown,
-            score,
-            undo: null,
             quiz,
             sentences,
             mode,
@@ -121,7 +118,7 @@ export function Study(props: StudyProps) {
     } catch {
       report(true)
     }
-  }, [run, index, answer, shown, score, quiz, sentences, mode, errors, hard, key])
+  }, [run, index, answer, shown, quiz, sentences, mode, errors, hard, key])
   function resume() {
     if (!paused) return
     setQuiz(paused.quiz)
@@ -131,7 +128,6 @@ export function Study(props: StudyProps) {
     move(paused.index)
     type(paused.answer)
     reveal(paused.shown)
-    points(paused.score)
     miss(paused.errors)
     setHard(paused.hard ?? [])
     pause(null)
@@ -235,7 +231,6 @@ export function Study(props: StudyProps) {
     type('')
     reveal(false)
     move(0)
-    points(0)
     start(null)
   }
   function begin() {
@@ -270,8 +265,7 @@ export function Study(props: StudyProps) {
     if (quiz && !compareWording) {
       const ok = accepts(card, value)
       update(review(p, card.w.rank, ok ? 2 : 0, Date.now(), skill))
-      if (ok) points(score + 1)
-      else miss([...errors, index])
+      if (!ok) miss([...errors, index])
     }
   }
   function advance(n: Rating) {
@@ -280,7 +274,6 @@ export function Study(props: StudyProps) {
       const when = Date.now(),
         id = card.w.rank
       if (n === 0) miss([...errors, index])
-      if (compareWording && n > 0) points(score + 1)
       if (!quiz && n === 1) setHard([...hard, index])
       update(review(p, id, n, when, skill))
     }
@@ -389,132 +382,115 @@ export function Study(props: StudyProps) {
         />
       ) : !run ? (
         <div className="panel block setup">
-          {!daily && (
+          {missed.length > 0 && (
+            <button
+              className={'box missed-toggle ' + (focusMissed ? 'selected' : '')}
+              aria-pressed={focusMissed}
+              onClick={() => focus(!focusMissed)}
+            >
+              {focusMissed ? 'Back to all practice' : 'Frequently missed · ' + missed.length}
+            </button>
+          )}
+          {focusMissed && missed.length > 0 ? (
             <>
-              {missed.length > 0 && (
-                <button
-                  className={'box missed-toggle ' + (focusMissed ? 'selected' : '')}
-                  aria-pressed={focusMissed}
-                  onClick={() => focus(!focusMissed)}
-                >
-                  {focusMissed ? 'Back to all practice' : 'Frequently missed · ' + missed.length}
-                </button>
+              <h3>Frequently missed</h3>
+              <p>German to English · Words and phrases with the most misses first.</p>
+              <ol className="miss-list">
+                {missed.slice(0, size).map((w) => (
+                  <li key={w.rank}>
+                    <span lang="de">{w.de}</span>
+                    <small>{p.entries[w.rank].incorrect} missed</small>
+                  </li>
+                ))}
+              </ol>
+            </>
+          ) : (
+            <>
+              <div className="switch" role="group" aria-label="Practice type">
+                {['Flashcards', 'Exercises'].map((s, i) => (
+                  <button
+                    key={s}
+                    aria-pressed={quiz === !!i}
+                    onClick={() => {
+                      setQuiz(!!i)
+                      choose('')
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+              <div className="fields">
+                <Select
+                  label="Collection"
+                  options={['Words', 'Phrases']}
+                  value={sentences ? 'Phrases' : 'Words'}
+                  change={(s) => {
+                    collection(s === 'Phrases')
+                    choose('')
+                  }}
+                  all={false}
+                />
+                <Select
+                  label={quiz ? 'Exercise' : 'Practice mode'}
+                  options={modes}
+                  value={mode}
+                  change={choose}
+                  all={false}
+                />
+              </div>
+              {mode === listening && (
+                <small>Play the German audio, then recall the meaning before flipping.</small>
               )}
-              {focusMissed && missed.length > 0 ? (
-                <>
-                  <h3>Frequently missed</h3>
-                  <p>German to English · Words and phrases with the most misses first.</p>
-                  <ol className="miss-list">
-                    {missed.slice(0, size).map((w) => (
-                      <li key={w.rank}>
-                        <span lang="de">{w.de}</span>
-                        <small>{p.entries[w.rank].incorrect} missed</small>
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              ) : (
-                <>
-                  <div className="switch" role="group" aria-label="Practice type">
-                    {['Flashcards', 'Exercises'].map((s, i) => (
-                      <button
-                        key={s}
-                        aria-pressed={quiz === !!i}
-                        onClick={() => {
-                          setQuiz(!!i)
-                          choose('')
-                        }}
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="fields">
+              {mode === gaps && <small>Fill the missing verb using the English sentence.</small>}
+              {mode === mixed && (
+                <small>Alternate between German → English and English → German.</small>
+              )}
+              {subset && (
+                <p>
+                  {subset.newOnly
+                    ? 'Unstudied words'
+                    : subset.items.length +
+                      ' selected ' +
+                      (sentences ? 'phrase' : 'word') +
+                      (subset.items.length === 1 ? '' : 's')}{' '}
+                  · <button onClick={() => filter(false)}>Use full collection</button>
+                </p>
+              )}
+              <div className="fields">
+                {sentences ? (
+                  <>
                     <Select
-                      label="Collection"
-                      options={['Words', 'Phrases']}
-                      value={sentences ? 'Phrases' : 'Words'}
-                      change={(s) => {
-                        collection(s === 'Phrases')
-                        choose('')
-                      }}
-                      all={false}
+                      label="Situation"
+                      options={situations}
+                      value={topic}
+                      change={setTopic}
                     />
-                    <Select
-                      label={quiz ? 'Exercise' : 'Practice mode'}
-                      options={modes}
-                      value={mode}
-                      change={choose}
-                      all={false}
-                    />
-                  </div>
-                  {mode === listening && (
-                    <small>Play the German audio, then recall the meaning before flipping.</small>
-                  )}
-                  {mode === gaps && (
-                    <small>Fill the missing verb using the English sentence.</small>
-                  )}
-                  {mode === mixed && (
-                    <small>Alternate between German → English and English → German.</small>
-                  )}
-                  {subset && (
-                    <p>
-                      {subset.newOnly
-                        ? 'Unstudied words'
-                        : subset.items.length +
-                          ' selected ' +
-                          (sentences ? 'phrase' : 'word') +
-                          (subset.items.length === 1 ? '' : 's')}{' '}
-                      · <button onClick={() => filter(false)}>Use full collection</button>
-                    </p>
-                  )}
-                  <div className="fields">
-                    {sentences ? (
-                      <>
-                        <Select
-                          label="Situation"
-                          options={situations}
-                          value={topic}
-                          change={setTopic}
-                        />
-                        {!converting && (
-                          <Select
-                            label="German forms"
-                            all={false}
-                            options={registers}
-                            value={register}
-                            change={setRegister}
-                          />
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <Select
-                          label="Word class"
-                          value={kind}
-                          options={classes}
-                          change={category}
-                        />
-                        <Select
-                          label="CEFR level"
-                          value={level}
-                          options={levels}
-                          change={levelSet}
-                        />
-                      </>
+                    {!converting && (
+                      <Select
+                        label="German forms"
+                        all={false}
+                        options={registers}
+                        value={register}
+                        change={setRegister}
+                      />
                     )}
-                  </div>
-                  {converting && (
-                    <p>
-                      Rewrite the sentence using {mode === conversions[0] ? 'Sie' : 'du'}. Only
-                      phrases with two distinct forms appear.
-                    </p>
-                  )}
-                </>
+                  </>
+                ) : (
+                  <>
+                    <Select label="Word class" value={kind} options={classes} change={category} />
+                    <Select label="CEFR level" value={level} options={levels} change={levelSet} />
+                  </>
+                )}
+              </div>
+              {converting && (
+                <p>
+                  Rewrite the sentence using {mode === conversions[0] ? 'Sie' : 'du'}. Only phrases
+                  with two distinct forms appear.
+                </p>
               )}
             </>
           )}
-
           {total > 0 ? (
             <>
               <h3>Session length</h3>
@@ -527,20 +503,14 @@ export function Study(props: StudyProps) {
               </div>
               <p>
                 {count} of {total}{' '}
-                {(targeted
-                  ? 'missed item'
-                  : daily
-                    ? 'due item'
-                    : sentences
-                      ? 'eligible phrase'
-                      : 'eligible word') + (total === 1 ? '' : 's')}
+                {(targeted ? 'missed item' : sentences ? 'eligible phrase' : 'eligible word') +
+                  (total === 1 ? '' : 's')}
               </p>
               <button
                 className="primary"
                 onClick={() => requestStart(targeted ? () => practiceMisses(missed) : begin)}
               >
-                Start{' '}
-                {targeted ? 'missed practice' : quiz ? 'exercise' : daily ? 'review' : 'practice'}
+                Start {targeted ? 'missed practice' : quiz ? 'exercise' : 'practice'}
               </button>
             </>
           ) : (

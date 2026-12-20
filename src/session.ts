@@ -3,17 +3,14 @@ import { dimensions, count } from './schema.ts'
 import { decks, quizzes, conversions, mixed } from './practice.ts'
 import { focuses } from './adaptive.ts'
 import { listening, gaps, dictation, conjugations } from './drills.ts'
-import { byId, type Entry } from './model.ts'
+import { byId } from './model.ts'
 import type { Card } from './practice.ts'
 
-type Undo = { id: number; previous?: Entry; when: number }
 export type Session = {
   run: Card[]
   index: number
   answer: string
   shown: boolean
-  score: number
-  undo: Undo | null
   quiz: boolean
   sentences: boolean
   mode: string
@@ -55,7 +52,6 @@ const savedSession = z.object({
   index: count,
   answer: z.string(),
   shown: z.boolean(),
-  score: count,
   quiz: z.boolean(),
   sentences: z.boolean(),
   mode,
@@ -87,7 +83,7 @@ export function decodeSession(raw: string | null): Session | null {
       origins.add(origin)
     }
     if (s.run.length - origins.size > 50) return null
-    return { ...s, undo: null, run: s.run.map((c) => ({ ...c, w: byId.get(c.w)! })) }
+    return { ...s, run: s.run.map((c) => ({ ...c, w: byId.get(c.w)! })) }
   } catch {
     return null
   }

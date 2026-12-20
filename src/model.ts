@@ -270,25 +270,6 @@ export function variants(w: Phrase, register: string) {
   ].filter((v) => register === 'Both' || v.label.startsWith(register))
 }
 
-// Undo only the last item's scheduling change and its activity count.
-export function undoReview(
-  p: Progress,
-  id: number,
-  previous: Entry | undefined,
-  when: number,
-): Progress {
-  const current = p.entries[id]
-  if (current?.last !== when) return p
-  const entries = { ...p.entries }
-  if (!previous && !current.favorite) delete entries[id]
-  else entries[id] = { ...(previous ?? blank), favorite: current.favorite }
-  const activity = { ...p.activity }
-  const key = dateKey(when)
-  if (activity[key] > 1) activity[key]--
-  else delete activity[key]
-  return { ...p, entries, activity }
-}
-
 export function toggleStatus(value: string, status: string) {
   const selected = value ? value.split('|') : statuses
   const next = statuses.filter((s) => (s === status ? !selected.includes(s) : selected.includes(s)))

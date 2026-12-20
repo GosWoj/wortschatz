@@ -48,8 +48,6 @@ void test('reject malformed nested cards and invalid retry links before renderin
     index: 0,
     run: [perf],
     errors: [],
-    score: 0,
-    undo: null,
     answer: '',
     shown: false,
     quiz: true,

@@ -83,8 +83,7 @@
 }
 .goal strong,
 .resume,
-.feedback strong,
-.scoreline {
+.feedback strong {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -154,8 +153,7 @@
   color: var(--right);
   font-weight: 600;
 }
-.feedback > div,
-.scoreline span {
+.feedback > div {
   padding: 12px 16px;
   border-radius: 12px;
 }
@@ -176,13 +174,11 @@
   background: var(--soft);
   color: var(--text);
 }
-.feedback .correct,
-.scoreline .correct {
+.feedback .correct {
   background: var(--right-bg);
   color: var(--right);
 }
-.feedback .incorrect,
-.scoreline .incorrect {
+.feedback .incorrect {
   background: var(--wrong-bg);
   color: var(--wrong);
 }
@@ -192,10 +188,6 @@
 }
 .results .primary {
   margin: 16px auto;
-}
-.scoreline span {
-  flex: 1;
-  font-weight: 650;
 }
 @media (max-width: 760px) {
   .goal,
@@ -221,9 +213,6 @@
   }
   .feedback > div > div {
     font-size: 17px;
-  }
-  .study .scoreline span {
-    padding: 10px;
   }
 }
 @media (min-width: 761px) {
@@ -335,13 +324,6 @@
 .retry-label {
   margin: 10px auto 0;
 }
-.guide {
-  margin: 0 auto 16px;
-}
-.guide summary {
-  cursor: pointer;
-  color: var(--green);
-}
 .results .accuracy {
   display: block;
   font-size: 30px;
@@ -350,7 +332,6 @@
 .study .results p {
   margin: 8px 0;
 }
-.results .scoreline,
 .results h3 {
   margin: 18px 0;
 }
@@ -363,9 +344,6 @@
 }
 .review-overview {
   text-align: center;
-}
-.review-overview > svg {
-  color: var(--green);
 }
 .review-overview h2 {
   margin: 6px 0;

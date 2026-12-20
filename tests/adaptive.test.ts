@@ -8,7 +8,7 @@ import {
   withRetry,
   upcoming,
 } from '../src/adaptive.ts'
-import { day, empty, words, phrases, parseBackup, review, undoReview } from '../src/model.ts'
+import { day, empty, words, phrases, parseBackup, review } from '../src/model.ts'
 import { conversions, decks, phraseCards, questions, quizzes, singular } from '../src/practice.ts'
 import { decodeSession, encodeSession } from '../src/session.ts'
 import examples from '../src/exampleTranslations.json' with { type: 'json' }
@@ -52,7 +52,6 @@ void test('adaptive selection targets each failed skill even after an unrelated 
     assert.equal(card.mode, mode)
     assert.equal(card.prompt, c.prompt)
     assert.equal(card.answer, c.answer)
-    assert.deepEqual(undoReview(saved, c.w.rank, p.entries[c.w.rank], now + 1), p)
   }
 })
 void test('review groups overlap, exclude unstudied entries, and forecast counts upcoming items', () => {
@@ -91,10 +90,8 @@ void test('maximum review and repeat queue survives session storage with no thir
     index: 50,
     errors: [],
     hard: [],
-    score: 0,
     shown: false,
     answer: '',
-    undo: null,
     quiz: true,
     sentences: false,
     mode: 'Due now',

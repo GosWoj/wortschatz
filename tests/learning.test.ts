@@ -116,7 +116,6 @@ import {
   catalogue,
   byId,
   intervalDays,
-  undoReview,
   dateKey,
 } from '../src/model.ts'
 import { phraseCards, conversions, matchesExample } from '../src/practice.ts'
@@ -193,7 +192,7 @@ void test('filter on both languages, situation, register, favorites and learning
   )
   assert.equal(filterPhrases({ ...phraseInitial, kind: 'Shared wording' }, saved).length, 90)
 })
-void test('preview agrees with schedule and undo restores only the rated entry and activity', () => {
+void test('all three rating intervals match the schedule and count once', () => {
   for (const i of [0, 1, 2] as const) {
     const before = review(empty, 1001, 2, 1700000000000)
     const now = 1700000010000
@@ -202,12 +201,8 @@ void test('preview agrees with schedule and undo restores only the rated entry a
       after.entries[1001].next,
       Math.round(now + intervalDays(before.entries[1001], i) * day),
     )
-    assert.deepEqual(undoReview(after, 1001, before.entries[1001], now), before)
-    const other = review(after, 1, 1, now + 1)
-    const restored = undoReview(other, 1001, before.entries[1001], now)
-    assert.equal(restored.activity[dateKey(now)], 2)
-    assert.equal(restored.entries[1], other.entries[1])
-    assert.equal(undoReview(other, 1001, undefined, now - 1), other)
+    assert.equal(after.activity[dateKey(now)], 2)
+    assert.equal(before.activity[dateKey(now)], 1)
   }
 })
 
@@ -242,25 +237,22 @@ void test('3 out of 5 shows two misses immediately and schedules both ten minute
     [4],
   )
 })
-void test('targets count retries and respect undo, imports and local midnight', () => {
+void test('targets count retries and respect imports and local midnight', () => {
   const t = +new Date(2026, 11, 18, 23, 59, 59)
   const p = review(review({ ...empty, target: 12 }, 2, 0, t), 2, 2, t + 1)
   assert.equal(p.activity[dateKey(t)], 2)
   const next = review(p, 1001, 1, t + 2000)
   assert.equal(next.activity[dateKey(t + 2000)], 1)
-  assert.deepEqual(undoReview(next, 1001, undefined, t + 2000), p)
   assert.deepEqual(parseBackup(JSON.stringify(next)), next)
   assert.throws(() => parseBackup(JSON.stringify({ ...next, target: 0 })))
 })
-void test('resuming a graded card preserves its answer, order, errors and score', () => {
+void test('resuming a graded card preserves its answer, order, and errors', () => {
   const run = [questions(words[1], decks[0])[0], phraseCards(phrases[0], decks[0], 'Both')[0]]
   const state = {
     run,
     index: 1,
     answer: 'test',
     shown: true,
-    score: 1,
-    undo: null,
     quiz: true,
     sentences: false,
     mode: decks[0],
@@ -268,6 +260,11 @@ void test('resuming a graded card preserves its answer, order, errors and score'
   }
   const raw = encodeSession(state)
   assert.deepEqual(decodeSession(raw), state)
+  const legacy = { ...state, score: 1, undo: null }
+  assert.deepEqual(
+    decodeSession(JSON.stringify({ ...legacy, run: run.map((c) => ({ ...c, w: c.w.rank })) })),
+    state,
+  )
   assert.equal(decodeSession('{'), null)
   assert.equal(decodeSession(encodeSession({ ...state, index: 2 })), null)
 })
