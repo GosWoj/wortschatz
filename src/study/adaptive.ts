@@ -1,3 +1,4 @@
+import { exercise } from './modes.ts'
 import { sameSkill } from '../progress/identity.ts'
 import {
   audioCards,
@@ -20,10 +21,8 @@ import {
 } from '../model.ts'
 import {
   conversions,
-  decks,
   phraseCards,
   questions,
-  quizzes,
   shuffle,
   singular,
   translations,
@@ -40,7 +39,15 @@ export const focuses = [
   dictation,
 ] as const
 export type Focus = (typeof focuses)[number]
-const grammarModes = [decks[2], decks[3], singular, decks[4], quizzes[2], decks[5], decks[6]]
+const grammarModes = [
+  exercise.articles,
+  exercise.plurals,
+  singular,
+  exercise.present,
+  exercise.tenses,
+  exercise.comparisons,
+  exercise.cases,
+]
 
 export function cardsFor(w: Item, mode: string, register = 'Both') {
   if (mode === listening || mode === dictation) return audioCards(w, mode, register)
@@ -117,7 +124,9 @@ export function reviewCard(
       .sort((a, b) => a.rating - b.rating || b.misses - a.misses || a.last - b.last) ?? []
   for (const s of weak) {
     const special =
-      [dictation, listening, gaps].includes(s.mode) && focus !== 'Grammar' && focus !== conjugations
+      [dictation, listening, gaps].some((mode) => mode === s.mode) &&
+      focus !== 'Grammar' &&
+      focus !== conjugations
     const same = special ? cardsFor(w, s.mode) : candidates.filter((c) => c.mode === s.mode)
     const card = same.find((c) => sameSkill({ ...c, mode: s.mode }, s)) ?? same[0]
     if (card) return card
@@ -135,7 +144,7 @@ export function recommended(due: Item[], mistakes: Item[]) {
 }
 
 function related(card: Card): Card {
-  if (card.mode === decks[2] && card.solution) {
+  if (card.mode === exercise.articles && card.solution) {
     return {
       ...card,
       label: 'Give the noun with its article',
@@ -145,19 +154,19 @@ function related(card: Card): Card {
       choices: [],
     }
   }
-  if (card.mode === conjugations || card.mode === decks[4]) {
+  if (card.mode === conjugations || card.mode === exercise.present) {
     const others = cardsFor(card.w, card.mode).filter(
       (c) => c.label === card.label && c.answer !== card.answer,
     )
     if (others.length) return shuffle(others)[0]
   }
-  if (card.mode === decks[0])
+  if (card.mode === exercise.toEnglish)
     return {
       ...card,
       label: 'Recall the English meaning',
       cue: 'Starts with ' + card.answer[0] + '…',
     }
-  if (card.mode === decks[1])
+  if (card.mode === exercise.toGerman)
     return {
       ...card,
       label: card.label + ' · Complete the German word or phrase',

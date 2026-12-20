@@ -6,7 +6,7 @@ export type Layout = (typeof layouts)[number]
 export const palettes = ['Terracotta', 'Lagoon', 'Plum', 'Original'] as const
 export const details = ['Inline', 'Side panel'] as const
 
-function read<T extends string>(key: string, choices: readonly T[]): T {
+function read<T extends string>(key: string, choices: readonly [T, ...T[]]): T {
   try {
     const saved = localStorage.getItem(key)
     return choices.find((v) => v === saved) ?? choices[0]

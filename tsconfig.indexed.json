@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noUncheckedIndexedAccess": true },
+  "include": [
+    "src/progress/*.ts",
+    "src/library/*.ts",
+    "src/shared/*.ts",
+    "src/study/modes.ts",
+    "src/study/conjugation.ts",
+    "src/study/useAnswerViewport.ts"
+  ]
+}

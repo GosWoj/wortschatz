@@ -1,9 +1,14 @@
+import { exerciseId } from '../study/modes.ts'
 import { catalogue } from '../library/catalogue.ts'
 import { dimension, sameSkill, type Dimension } from './identity.ts'
-export const statuses = ['Not learned', 'Learning', 'Mastered']
+export const statuses = ['Not learned', 'Learning', 'Mastered'] as const
+export type LearningStatus = (typeof statuses)[number]
+const retryMinutes = 10
+const masteryDays = 21
+const longestIntervalDays = 365
 export const ratings = ['Again', 'Hard', 'Got it']
 export const blank = {
-  status: statuses[0],
+  status: statuses[0] as LearningStatus,
   favorite: false,
   reviews: 0,
   correct: 0,
@@ -34,15 +39,17 @@ export function dateKey(now: number) {
   const d = new Date(now)
   return new Date(now - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
 }
-export function mark(e: Entry, status: string, now = Date.now()) {
+export function mark(e: Entry, status: LearningStatus, now = Date.now()) {
   const interval = status === statuses[2] ? 30 : 0
   return { ...e, status, interval, next: status === statuses[0] ? 0 : now + interval * day }
 }
 export function intervalDays(e: Entry, rating: Rating) {
   if (![0, 1, 2].includes(rating)) throw new RangeError('Invalid rating')
   return Math.min(
-    365,
-    [1 / 144, Math.max(0.5, e.interval * 0.6), Math.max(1, e.interval * 2)][rating],
+    longestIntervalDays,
+    ([retryMinutes / 1440, Math.max(0.5, e.interval * 0.6), Math.max(1, e.interval * 2)] as const)[
+      rating
+    ],
   )
 }
 export function delayLabel(days: number) {
@@ -57,12 +64,13 @@ export function review(
   now = Date.now(),
   task?: Dimension & Pick<Skill, 'mode' | 'prompt' | 'label'>,
 ): Progress {
-  const e = p.entries[id] ?? blank
+  const e: Entry = p.entries[id] ?? blank
   const days = intervalDays(e, rating)
   const entry: Entry = {
     ...e,
-    status: statuses[days >= 21 ? 2 : 1],
+    status: statuses[days >= masteryDays ? 2 : 1],
     reviews: e.reviews + 1,
+    // Hard counts as a successful recall with a shorter interval.
     correct: e.correct + Number(rating > 0),
     incorrect: e.incorrect + Number(!rating),
     last: now,
@@ -74,6 +82,7 @@ export function review(
     const previous = skills.find((s) => sameSkill(s, task))
     const result = {
       ...dimension(task),
+      ...(exerciseId(task.mode) && { exerciseId: exerciseId(task.mode) }),
       mode: task.mode,
       prompt: task.prompt,
       ...(task.label && { label: task.label }),
@@ -86,7 +95,7 @@ export function review(
     for (const skill of entry.skills.slice(1)) {
       if (skill.rating === 0) {
         entry.status = statuses[1]
-        entry.next = Math.min(entry.next, skill.last + 600000)
+        entry.next = Math.min(entry.next, skill.last + retryMinutes * 60000)
       }
     }
   }
@@ -108,7 +117,7 @@ export function missedItems(p: Progress, latestOnly = false) {
     })
     .sort(
       (a, b) =>
-        p.entries[b.rank].incorrect - p.entries[a.rank].incorrect ||
-        p.entries[b.rank].last - p.entries[a.rank].last,
+        (p.entries[b.rank]?.incorrect ?? 0) - (p.entries[a.rank]?.incorrect ?? 0) ||
+        (p.entries[b.rank]?.last ?? 0) - (p.entries[a.rank]?.last ?? 0),
     )
 }

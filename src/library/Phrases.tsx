@@ -1,24 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Eye, EyeOff, ArrowUpRight } from 'lucide-react'
-import { filterPhrases, phraseInitial, variants, words, type Filters } from '../model.ts'
+import { filterPhrases, phraseInitial, variants, words } from '../model.ts'
 import { Browse, type BrowseProps } from './Browse.tsx'
 import { controls, DetailSection, Status, Sound, Favorite, type Props } from '../shared/shared.tsx'
-import { useBatches } from './useBatches.ts'
+import { useCollection, LoadMore } from './Collection'
 
 export function Phrases(props: Props & BrowseProps & { show: (id: number) => void }) {
-  const { p, display, filters: f } = props
+  const { display, filters: f } = props
   const [visible, reveal] = useState(0)
-  const list = useMemo(() => filterPhrases(f, p), [f, p])
-  const { limit, edge, resetLimit, more, load } = useBatches(
-    list.length,
+  const { list, patch, limit, edge, more, load } = useCollection(
+    props,
     'phrases',
-    JSON.stringify(f),
+    filterPhrases,
+    () => reveal(0),
   )
-  function patch(change: Partial<Filters>) {
-    props.set({ ...f, ...change })
-    resetLimit()
-    reveal(0)
-  }
   return (
     <>
       <Browse
@@ -96,11 +91,7 @@ export function Phrases(props: Props & BrowseProps & { show: (id: number) => voi
         </div>
       )}
       <div className="paging">
-        {more > 0 && (
-          <button className="box" ref={edge} onClick={load}>
-            Load {more} more
-          </button>
-        )}
+        <LoadMore {...{ edge, more, load }} />
       </div>
     </>
   )

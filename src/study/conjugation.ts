@@ -11,8 +11,10 @@ const auxiliaries = new Map(
 export function conjugate(v: Verb) {
   const infinitive = v.verb.replace(/^sich /, '')
   function compound(auxiliary: string, final: string) {
-    return auxiliaries.get(auxiliary)!.map((finite, i) => {
-      const pronoun = v.verb.startsWith('sich ') ? v.forms[i].split(' ')[1] : ''
+    const forms = auxiliaries.get(auxiliary)
+    if (!forms) throw new Error('Missing auxiliary ' + auxiliary)
+    return forms.map((finite, i) => {
+      const pronoun = v.verb.startsWith('sich ') ? v.forms[i]?.split(' ')[1] : ''
       return [finite, pronoun, final].filter(Boolean).join(' ')
     })
   }

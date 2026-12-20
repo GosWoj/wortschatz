@@ -1,15 +1,17 @@
-import { conjugate } from './conjugation.ts'
+import { exercise } from './modes.ts'
+export { verbCards } from './verbCards.ts'
 import type { Item, Word } from '../model.ts'
-import { persons, shuffle, phraseCards, decks, type Card } from './practice.ts'
+import { phraseCards, type Card } from './practice.ts'
 import sentences from '../exampleTranslations.json' with { type: 'json' }
 
-export const listening = 'Listening'
-export const gaps = 'Sentence gaps'
-export const conjugations = 'Verb forms'
-export const dictation = 'Transcription'
+export const listening = exercise.listening
+export const gaps = exercise.gaps
+export const conjugations = exercise.verbs
+export const dictation = exercise.dictation
 
 export function audioCards(w: Item, mode: string, register = 'Both'): Card[] {
-  const texts = 'german' in w ? phraseCards(w, decks[0], register).map((c) => c.prompt) : [w.de]
+  const texts =
+    'german' in w ? phraseCards(w, exercise.toEnglish, register).map((c) => c.prompt) : [w.de]
   return texts.map((text) => ({
     w,
     mode,
@@ -53,37 +55,6 @@ export function sentenceCards(w: Word): Card[] {
       cue: translations[line],
     }
   })
-}
-
-export function verbCards(w: Word): Card[] {
-  return w.verbs.flatMap((v) =>
-    conjugate(v).flatMap(({ name, forms }) =>
-      forms.flatMap((form, i) => {
-        if (v.kind.includes('3rd person') && i !== 2) return []
-        return [
-          {
-            w,
-            mode: conjugations,
-            verb: v.verb,
-            tense: name,
-            person: persons[i],
-            label: name + ' · ' + v.verb + ' – ' + v.en,
-            prompt: persons[i] + ' ___',
-            answer: form,
-            solution: persons[i] + ' ' + form,
-            speak: persons[i].split('/')[0] + ' ' + form,
-            accepted: [
-              form,
-              persons[i] + ' ' + form,
-              ...persons[i].split('/').map((person) => person + ' ' + form),
-            ],
-            choices: [form, ...shuffle([...new Set(forms)].filter((x) => x !== form)).slice(0, 3)],
-            explain: v.pattern,
-          },
-        ]
-      }),
-    ),
-  )
 }
 
 export function hint(card: Card, level: number) {

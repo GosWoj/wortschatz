@@ -1,30 +1,27 @@
 import { Details } from './Details.tsx'
-import { useState, useMemo } from 'react'
+import { useState } from 'react'
 import { Eye, EyeOff, ChevronDown, ChevronRight } from 'lucide-react'
-import { initial, filterWords, classes, type Filters } from '../model.ts'
+import { initial, filterWords, classes } from '../model.ts'
 import { Browse, type BrowseProps } from './Browse.tsx'
 import { Status, Favorite, controls, Sound, type Props } from '../shared/shared.tsx'
-import { useBatches } from './useBatches.ts'
+import { useCollection, LoadMore } from './Collection'
 import { WordPanel } from '../shared/Appearance.tsx'
 export function Explorer(props: Props & BrowseProps) {
-  const { filters: f, set, p } = props
+  const { filters: f } = props
   const { hidden, toggleEnglish } = props.display
   const [revealed, reveal] = useState<number | null>(null)
 
   const [open, expand] = useState(0)
 
-  const list = useMemo(() => filterWords(f, p), [f, p])
-  const { limit, edge, resetLimit, more, load } = useBatches(
-    list.length,
+  const { list, patch, limit, edge, more, load } = useCollection(
+    props,
     'words',
-    JSON.stringify(f),
+    filterWords,
+    () => {
+      reveal(null)
+      expand(0)
+    },
   )
-  function patch(change: Partial<Filters>) {
-    set({ ...f, ...change })
-    reveal(null)
-    resetLimit()
-    expand(0)
-  }
   function toggleLabel(field: 'kind' | 'level', value: string) {
     patch({ [field]: f[field] === value ? '' : value })
     window.scrollTo(0, 0)
@@ -159,11 +156,7 @@ export function Explorer(props: Props & BrowseProps) {
           <span role="status">
             {Math.min(limit, list.length)} of {list.length}
           </span>
-          {more > 0 && (
-            <button ref={edge} className="box" onClick={load}>
-              Load {more} more
-            </button>
-          )}
+          <LoadMore {...{ edge, more, load }} />
         </div>
       )}
     </>

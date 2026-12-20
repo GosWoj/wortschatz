@@ -87,7 +87,7 @@ export function useBatches(total: number, collection: string, signature: string)
     // intersection events cannot append a second batch during the same render.
     const observer = new IntersectionObserver((entries) => {
       if (!active) return
-      if (!entries[entries.length - 1].isIntersecting) {
+      if (!entries.at(-1)?.isIntersecting) {
         window.clearTimeout(timer)
         timer = undefined
         return

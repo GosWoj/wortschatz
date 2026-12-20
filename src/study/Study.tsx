@@ -1,3 +1,5 @@
+import { sizes } from './SessionLength'
+import { exercise } from './modes.ts'
 import { useState } from 'react'
 import { listening, gaps, conjugations } from './drills.ts'
 import { type Item } from '../model.ts'
@@ -28,7 +30,7 @@ type StudyProps = Props & {
   scope: Selection | null
   learn: () => void
 }
-const sizes = [5, 10, 20, 50]
+
 export function Study(props: StudyProps) {
   const { daily, scope, p, due, next } = props
   const [quiz, setQuiz] = useState(!daily && location.hash === '#exercises')
@@ -87,12 +89,14 @@ export function Study(props: StudyProps) {
   function practiceMisses(items: Item[]) {
     setQuiz(false)
     setSentences(false)
-    setMode(decks[0])
+    setMode(exercise.toEnglish)
     start(
       items
         .slice(0, size)
         .map((w) =>
-          'german' in w ? phraseCards(w, decks[0], 'Both')[0] : cardsFor(w, decks[0])[0],
+          'german' in w
+            ? phraseCards(w, exercise.toEnglish, 'Both')[0]
+            : cardsFor(w, exercise.toEnglish)[0],
         ),
     )
   }
@@ -157,7 +161,7 @@ export function Study(props: StudyProps) {
           next={next}
           learn={props.learn}
           begin={beginReview}
-          sizes={sizes}
+
           size={size}
           resize={setSize}
         />
@@ -174,7 +178,7 @@ export function Study(props: StudyProps) {
             modes,
             setMode,
             size,
-            sizes,
+
             setSize,
             requestStart,
             practiceMisses,

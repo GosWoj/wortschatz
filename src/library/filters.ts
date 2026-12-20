@@ -1,4 +1,4 @@
-import { words, phrases, type Word } from './catalogue.ts'
+import { words, phrases, type Item } from './catalogue.ts'
 import { statuses, blank, type Progress } from '../progress/scheduling.ts'
 export const classes = [
   'Verb',
@@ -48,13 +48,20 @@ const index = words.map((w) =>
     w.comparison?.comparative,
     w.comparison?.superlative,
   ]
-    .filter(Boolean)
-    .map((s) => normalize(s!)),
+    .filter((s): s is string => !!s)
+    .map(normalize),
 )
+function matchesProgress(f: Filters, p: Progress, w: Item) {
+  const e = p.entries[w.rank] ?? blank
+  return (!f.status || f.status.split('|').includes(e.status)) && (!f.favorite || e.favorite)
+}
+function byProgress(p: Progress) {
+  const score = (w: Item) => statuses.indexOf(p.entries[w.rank]?.status ?? statuses[0])
+  return (a: Item, b: Item) => score(b) - score(a)
+}
 export function filterWords(f: Filters, p: Progress) {
   const q = normalize(f.query)
   const list = words.filter((w) => {
-    const e = p.entries[w.rank] ?? blank
     return (
       (!f.kind || w.kind.includes(f.kind)) &&
       (!f.level || w.level === f.level) &&
@@ -62,20 +69,20 @@ export function filterWords(f: Filters, p: Progress) {
       (!f.gender ||
         w.article
           .split('/')
-          .includes(['der', 'die', 'das', 'die (plural)'][genders.indexOf(f.gender)])) &&
+          .includes(
+            ['der', 'die', 'das', 'die (plural)'][genders.indexOf(f.gender)] ?? 'unknown',
+          )) &&
       (!f.type ||
         w.verbs.some((v) => normalize(v.kind).split(/\W+/).includes(normalize(f.type)))) &&
-      (!f.status || f.status.split('|').includes(e.status)) &&
-      (!f.favorite || e.favorite) &&
-      (!q || index[w.rank - 1].some((t) => t.includes(q)))
+      matchesProgress(f, p, w) &&
+      (!q || index[w.rank - 1]?.some((t) => t.includes(q)))
     )
   })
-  const score = (w: Word) => statuses.indexOf(p.entries[w.rank]?.status ?? statuses[0])
   if (f.sort === 'German A–Z') list.sort((a, b) => a.de.localeCompare(b.de, 'de'))
-  else if (f.sort === 'Learning progress') list.sort((a, b) => score(b) - score(a))
+  else if (f.sort === 'Learning progress') list.sort(byProgress(p))
   else if (q)
     list.sort(
-      (a, b) => Number(index[b.rank - 1].includes(q)) - Number(index[a.rank - 1].includes(q)),
+      (a, b) => Number(index[b.rank - 1]?.includes(q)) - Number(index[a.rank - 1]?.includes(q)),
     )
   return list
 }
@@ -83,22 +90,15 @@ export const phraseInitial = { ...initial, sort: 'Situation' }
 export function filterPhrases(f: Filters, p: Progress) {
   const q = normalize(f.query)
   const list = phrases.filter((w) => {
-    const e = p.entries[w.rank] ?? blank
     return (
       (!f.topic || f.topic === w.topic) &&
       (!f.kind || (f.kind === 'Shared wording') === !!w.german.shared) &&
-      (!f.status || f.status.split('|').includes(e.status)) &&
-      (!f.favorite || e.favorite) &&
+      matchesProgress(f, p, w) &&
       [w.en, w.de, w.german.formal ?? ''].some((s) => normalize(s).includes(q))
     )
   })
   if (f.sort === 'English A–Z') list.sort((a, b) => a.en.localeCompare(b.en))
-  if (f.sort === 'Learning progress')
-    list.sort(
-      (a, b) =>
-        statuses.indexOf(p.entries[b.rank]?.status ?? statuses[0]) -
-        statuses.indexOf(p.entries[a.rank]?.status ?? statuses[0]),
-    )
+  if (f.sort === 'Learning progress') list.sort(byProgress(p))
   return list
 }
 export function toggleStatus(value: string, status: string) {

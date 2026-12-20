@@ -1,3 +1,4 @@
+import { SessionLength } from './SessionLength'
 import { ChevronRight } from 'lucide-react'
 import { focuses, recommended, reviewPools, upcoming, type Focus } from './adaptive.ts'
 import type { Item, Progress } from '../model.ts'
@@ -10,7 +11,6 @@ export function ReviewHome({
   begin,
   size,
   resize,
-  sizes,
 }: {
   p: Progress
   due: Item[]
@@ -19,7 +19,6 @@ export function ReviewHome({
   begin: (items: Item[], focus: Focus) => void
   size: number
   resize: (n: number) => void
-  sizes: number[]
 }) {
   const pools = reviewPools(p, due)
   const pending = pools['Previous mistakes']
@@ -67,13 +66,7 @@ export function ReviewHome({
         {available && (
           <details className="review-size">
             <summary>Session settings · Up to {size} items</summary>
-            <div className="switch sizes" role="group" aria-label="Session length">
-              {sizes.map((n) => (
-                <button key={n} aria-pressed={size === n} onClick={() => resize(n)}>
-                  {n}
-                </button>
-              ))}
-            </div>
+            <SessionLength size={size} resize={resize} />
           </details>
         )}
       </section>

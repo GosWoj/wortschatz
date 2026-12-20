@@ -78,7 +78,7 @@ export function Status({ entry, edit }: { entry: Entry; edit: (e: Entry) => void
       <select
         aria-label="Learning status"
         value={entry.status}
-        onChange={(e) => edit(mark(entry, e.target.value))}
+        onChange={(e) => edit(mark(entry, statuses[e.target.selectedIndex]))}
       >
         {statuses.map((s) => (
           <option key={s}>{s}</option>

@@ -22,7 +22,7 @@ export type Action =
   | { type: 'flip' }
   | { type: 'submit'; answer: string; wrong: boolean }
   | { type: 'advance'; rating: Rating; selfRated: boolean; daily: boolean; quiz: boolean }
-export function transition(state: Round, action: Action): Round {
+function transition(state: Round, action: Action): Round {
   const { index, errors, hard, run } = state
   switch (action.type) {
     case 'reset':

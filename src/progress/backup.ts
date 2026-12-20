@@ -1,20 +1,24 @@
+import { exercise } from '../study/modes.ts'
 import { z } from 'zod'
 import { count, dimensions, timestamp } from './schema.ts'
 import { byId } from '../library/catalogue.ts'
 import { statuses, empty, type Progress } from './scheduling.ts'
 export const storageKey = 'wortschatz.v1'
-const skillSchema = z.object({
-  ...dimensions,
-  mode: z.string(),
-  prompt: z.string(),
-  label: z.string().optional(),
-  rating: z.union([z.literal(0), z.literal(1), z.literal(2)]),
-  misses: count,
-  last: timestamp,
-})
+const skillSchema = z
+  .object({
+    ...dimensions,
+    exerciseId: z.enum(Object.keys(exercise) as (keyof typeof exercise)[]).optional(),
+    mode: z.string(),
+    prompt: z.string(),
+    label: z.string().optional(),
+    rating: z.union([z.literal(0), z.literal(1), z.literal(2)]),
+    misses: count,
+    last: timestamp,
+  })
+  .transform((skill) => (skill.exerciseId ? { ...skill, mode: exercise[skill.exerciseId] } : skill))
 const entrySchema = z
   .object({
-    status: z.string().refine((value) => statuses.includes(value)),
+    status: z.enum(statuses),
     favorite: z.boolean(),
     reviews: count,
     correct: count,

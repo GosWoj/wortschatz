@@ -1,8 +1,9 @@
+import { exercise } from './modes.ts'
 import { dimension, sameSkill } from '../progress/identity.ts'
 import { useEffect } from 'react'
 import { listening, dictation } from './drills.ts'
 import { review, type Rating } from '../model.ts'
-import { decks, accepts, translations, conversions, type Card } from './practice.ts'
+import { accepts, translations, conversions, type Card } from './practice.ts'
 import { Sound, Favorite, controls, type Props } from '../shared/shared.tsx'
 import { useAnswerViewport } from './useAnswerViewport.ts'
 import { Feedback } from './Feedback.tsx'
@@ -100,7 +101,7 @@ export function Question(props: QuestionProps) {
         {!quiz ? (
           <Flashcard
             card={card}
-            english={task === decks[0] || task === listening}
+            english={task === exercise.toEnglish || task === listening}
             shown={shown}
             flip={() => dispatch({ type: 'flip' })}
           />
@@ -145,7 +146,7 @@ export function Question(props: QuestionProps) {
                     aria-label="Your answer"
                     enterKeyHint="done"
                     autoCorrect="off"
-                    lang={task === decks[0] || task === listening ? 'en' : 'de'}
+                    lang={task === exercise.toEnglish || task === listening ? 'en' : 'de'}
                     spellCheck={false}
                     placeholder="Your answer"
                     autoComplete="off"
@@ -164,7 +165,7 @@ export function Question(props: QuestionProps) {
                   answer={answer}
                   correct={!!correct}
                   compare={compareWording && !correct && !skipped}
-                  english={task === decks[0] || task === listening}
+                  english={task === exercise.toEnglish || task === listening}
                 />
                 {card.explain && <p>{card.explain}</p>}
                 {compareWording && !correct && !skipped ? (

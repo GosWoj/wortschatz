@@ -1,3 +1,5 @@
+import { SessionLength } from './SessionLength'
+import { exercise } from './modes.ts'
 import { useState, useMemo } from 'react'
 import { listening, gaps } from './drills.ts'
 import {
@@ -10,7 +12,7 @@ import {
   missedItems,
   type Item,
 } from '../model.ts'
-import { decks, mixed, shuffle, conversions, type Card } from './practice.ts'
+import { mixed, shuffle, conversions, type Card } from './practice.ts'
 import { Select, type Props } from '../shared/shared.tsx'
 import { cardsFor, mixedDeck } from './adaptive.ts'
 import type { Selection } from './Study'
@@ -24,7 +26,7 @@ type SetupProps = Pick<Props, 'p'> & {
   modes: string[]
   setMode: (mode: string) => void
   size: number
-  sizes: number[]
+
   setSize: (size: number) => void
   requestStart: (action: () => void) => void
   practiceMisses: (items: Item[]) => void
@@ -42,7 +44,7 @@ export function PracticeSetup({
   modes,
   setMode,
   size,
-  sizes,
+
   setSize,
   requestStart,
   practiceMisses,
@@ -59,7 +61,7 @@ export function PracticeSetup({
     [register, setRegister] = useState(scope?.register ?? 'Both')
   const [focusMissed, setFocusMissed] = useState(location.hash === '#missed')
   const missed = useMemo(() => missedItems(p), [p])
-  const baseMode = mode === mixed ? decks[0] : mode
+  const baseMode = mode === mixed ? exercise.toEnglish : mode
   const groups = useMemo(
     () =>
       source
@@ -199,8 +201,8 @@ export function PracticeSetup({
           </div>
           {converting && (
             <p>
-              Rewrite the sentence using {mode === conversions[0] ? 'Sie' : 'du'}. Only phrases with
-              two distinct forms appear.
+              Rewrite the sentence using {mode === exercise.formal ? 'Sie' : 'du'}. Only phrases
+              with two distinct forms appear.
             </p>
           )}
         </>
@@ -208,13 +210,7 @@ export function PracticeSetup({
       {total > 0 ? (
         <>
           <h3>Session length</h3>
-          <div className="switch sizes" role="group" aria-label="Session length">
-            {sizes.map((n) => (
-              <button key={n} aria-pressed={size === n} onClick={() => setSize(n)}>
-                {n}
-              </button>
-            ))}
-          </div>
+          <SessionLength size={size} resize={setSize} />
           <p>
             {count} of {total}{' '}
             {(targeted ? 'missed item' : sentences ? 'eligible phrase' : 'eligible word') +

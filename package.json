@@ -12,7 +12,7 @@
     "test:e2e": "playwright test",
     "lint": "tooling/node_modules/.bin/eslint -c tooling/eslint.config.mjs src tests && tooling/node_modules/.bin/stylelint \"src/**/*.css\"",
     "check:dead": "tooling/node_modules/.bin/knip",
-    "check": "tsc && prettier --check src tests scripts/*.mjs tooling/*.mjs *.config.ts && npm run lint && npm run check:dead",
+    "check": "tsc && tsc -p tsconfig.indexed.json && prettier --check src tests scripts/*.mjs tooling/*.mjs *.config.ts && npm run lint && npm run check:dead",
     "coverage": "node scripts/coverage.mjs",
     "budget": "node scripts/budget.mjs"
   },
