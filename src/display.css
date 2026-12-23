@@ -59,39 +59,10 @@
   margin-left: 7px;
 }
 [data-layout='Cards'] {
-  --bg: #f6f5f0;
-  --ink: #1e2844;
-  --text: #354057;
-  --stroke: #dedfdc;
-  --muted: #626879;
   --icon: #818899;
-  --line: #e9e9e6;
-  --green: #344fc1;
-  --tint: #ebefff;
-  --soft: #f6f7fb;
 }
 [data-layout='Cards'].dark {
-  --bg: #151929;
-  --card: #202638;
-  --ink: #f6f7ff;
-  --text: #e2e5f5;
-  --stroke: #3e455d;
-  --line: #333c52;
-  --muted: #b7c0d8;
-  --green: #aebeff;
-  --tint: #333f67;
   --icon: #a0aace;
-  --soft: #283149;
-}
-[data-layout='Cards'] .primary,
-[data-layout='Cards'] .brand span {
-  background: #344fc1;
-}
-[data-layout='Cards'] .primary:hover {
-  background: #22398f;
-}
-[data-layout='Cards'] .brand span {
-  box-shadow: -4px 3px #f4c450;
 }
 [data-layout='Cards'] h1,
 [data-layout='Cards'] .german button:first-child,

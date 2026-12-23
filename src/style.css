@@ -8,16 +8,22 @@
   box-sizing: border-box;
 }
 .app {
-  --bg: #f7f9f8;
+  /* Lagoon */
+  --paint: #006c72;
+  --paper: #eff7f7;
+  --accent: #68c9c4;
+  --night: #102327;
+  --glow: #8ce5de;
+  --green: var(--paint);
+  --bg: var(--paper);
+  --tint: color-mix(in srgb, var(--paint) 10%, white);
+  --soft: color-mix(in srgb, var(--paint) 4%, white);
+  --stroke: color-mix(in srgb, var(--paint) 20%, white);
+  --line: color-mix(in srgb, var(--paint) 12%, white);
+  --ink: color-mix(in srgb, var(--paint) 29%, #161622);
+  --text: color-mix(in srgb, var(--paint) 17%, #343442);
+  --muted: #60616d;
   --card: white;
-  --ink: #172823;
-  --text: #34413e;
-  --muted: #606e6b;
-  --stroke: #dde4e1;
-  --line: #e9edeb;
-  --soft: #f4f7f6;
-  --green: #107454;
-  --tint: #e8f6f0;
   --icon: #879590;
   --blue: #245aa3;
   --pink: #ac3269;
@@ -32,16 +38,16 @@
 }
 .dark {
   color-scheme: dark;
-  --bg: #111917;
-  --card: #1b2522;
-  --ink: #f6faf8;
-  --text: #dce7e3;
-  --muted: #b1bfba;
-  --stroke: #40514a;
-  --line: #31423b;
-  --soft: #22312c;
-  --green: #81e7bf;
-  --tint: #1f4336;
+  --green: var(--glow);
+  --bg: var(--night);
+  --card: color-mix(in srgb, var(--night) 95%, white);
+  --tint: color-mix(in srgb, var(--night) 80%, var(--glow));
+  --soft: color-mix(in srgb, var(--night) 92%, white);
+  --stroke: color-mix(in srgb, var(--night) 80%, white);
+  --line: color-mix(in srgb, var(--night) 86%, white);
+  --ink: #fafafa;
+  --text: #e5e5ea;
+  --muted: #c0c1cb;
   --icon: #a8b7b1;
   --blue: #99c9ff;
   --pink: #ffadd8;
@@ -73,7 +79,7 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-button:hover:not(:disabled),
+button:hover:not(:disabled, .tag),
 a:hover {
   color: var(--green);
 }
@@ -134,7 +140,7 @@ header .shell {
 }
 .brand span {
   position: relative;
-  background: #107454;
+  background: var(--paint);
   color: white;
   font-size: 23px;
   border-radius: 9px;
@@ -143,7 +149,7 @@ header .shell {
   width: 36px;
   height: 36px;
   letter-spacing: -1px;
-  box-shadow: -4px 3px #a5e1c4;
+  box-shadow: -4px 3px var(--accent);
   transform: rotate(-5deg);
   margin-left: 4px;
 }
@@ -239,7 +245,7 @@ form input {
   position: relative;
 }
 .primary {
-  background: #107454;
+  background: var(--paint);
   color: white;
   border: 0;
   padding: 0 21px;
@@ -249,7 +255,7 @@ form input {
   margin-left: -5px;
 }
 button.primary:hover:not(:disabled) {
-  background: #09583f;
+  background: color-mix(in srgb, var(--paint) 85%, black);
   color: white;
 }
 .toolbar {

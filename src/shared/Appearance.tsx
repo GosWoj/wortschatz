@@ -1,7 +1,7 @@
 import { Details } from '../library/Details.tsx'
 import { useEffect, useRef, useState } from 'react'
-import { Palette, X, Check, PanelRight, Rows2 } from 'lucide-react'
-import { details, palettes, layouts, type Display } from './display.ts'
+import { Settings2, X, Check, PanelRight, Rows2 } from 'lucide-react'
+import { details, layouts, type Display } from './display.ts'
 import type { Word } from '../model.ts'
 import { Sound } from './shared.tsx'
 
@@ -16,7 +16,7 @@ export function Appearance({ display: d }: { display: Display }) {
         aria-label="Appearance"
         onClick={() => ref.current?.showModal()}
       >
-        <Palette size={20} />
+        <Settings2 size={20} />
       </button>
       <dialog
         ref={ref}
@@ -37,25 +37,6 @@ export function Appearance({ display: d }: { display: Display }) {
             >
               <X />
             </button>
-          </div>
-          <h3>Site colors</h3>
-          <div className="swatches">
-            {palettes.map((name) => (
-              <button
-                key={name}
-                data-palette={name}
-                aria-pressed={name === d.palette}
-                onClick={() => d.setPalette(name)}
-              >
-                <span className="sample">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {name}
-                {name === d.palette && <Check size={16} />}
-              </button>
-            ))}
           </div>
           <h3>Word layout</h3>
           <div className="switch layout-setting">

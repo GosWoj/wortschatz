@@ -142,20 +142,21 @@ test('duplicate intersections load one batch, leaving cancels pending work, and 
 function Settings() {
   return <Appearance display={useDisplay()} />
 }
-test('appearance falls back to Terracotta and inline details and remembers subsequent choices', () => {
-  localStorage.setItem('wort-palette', 'invalid')
+test('appearance ignores retired palettes and remembers layout and detail choices', () => {
+  localStorage.setItem('wort-palette', 'Plum')
   const view = render(<Settings />)
   click('Appearance')
   const selected = (name: string) =>
     screen.getByRole('button', { name }).getAttribute('aria-pressed')
-  expect(selected('Terracotta')).toBe('true')
+  expect(screen.queryByText('Site colors')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Terracotta|Plum|Original|Lagoon/ })).toBeNull()
   expect(selected('Inline')).toBe('true')
-  for (const name of ['Plum', 'Side panel', 'Compact', 'Done'])
+  for (const name of ['Side panel', 'Compact', 'Done'])
     fireEvent.click(screen.getByRole('button', { name }))
   view.unmount()
   render(<Settings />)
   click('Appearance')
-  for (const name of ['Plum', 'Side panel', 'Compact']) expect(selected(name)).toBe('true')
+  for (const name of ['Side panel', 'Compact']) expect(selected(name)).toBe('true')
 })
 
 test('the side panel respects hidden English and closes without changing the search', () => {

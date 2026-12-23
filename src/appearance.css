@@ -1,61 +1,3 @@
-[data-palette='Original'] {
-  --paint: #344fc1;
-  --paper: #f6f5f0;
-  --accent: #f4c450;
-}
-[data-palette='Lagoon'] {
-  --paint: #006c72;
-  --paper: #eff7f7;
-  --accent: #68c9c4;
-  --night: #102327;
-  --glow: #8ce5de;
-}
-[data-palette='Plum'] {
-  --paint: #75428d;
-  --paper: #f8f4fa;
-  --accent: #d9aedb;
-  --night: #241c2c;
-  --glow: #e3b4ff;
-}
-[data-palette='Terracotta'] {
-  --paint: #a34128;
-  --paper: #faf5ec;
-  --accent: #e7ad70;
-  --night: #2a201c;
-  --glow: #ffb39e;
-}
-.app[data-palette]:not([data-palette='Original']) {
-  --green: var(--paint);
-  --bg: var(--paper);
-  --tint: color-mix(in srgb, var(--paint) 10%, white);
-  --soft: color-mix(in srgb, var(--paint) 4%, white);
-  --stroke: color-mix(in srgb, var(--paint) 20%, white);
-  --line: color-mix(in srgb, var(--paint) 12%, white);
-  --ink: color-mix(in srgb, var(--paint) 29%, #161622);
-  --text: color-mix(in srgb, var(--paint) 17%, #343442);
-  --muted: #60616d;
-}
-.app.dark[data-palette]:not([data-palette='Original']) {
-  --green: var(--glow);
-  --bg: var(--night);
-  --card: color-mix(in srgb, var(--night) 95%, white);
-  --tint: color-mix(in srgb, var(--night) 80%, var(--glow));
-  --soft: color-mix(in srgb, var(--night) 92%, white);
-  --stroke: color-mix(in srgb, var(--night) 80%, white);
-  --line: color-mix(in srgb, var(--night) 86%, white);
-  --ink: #fafafa;
-  --text: #e5e5ea;
-  --muted: #c0c1cb;
-}
-.app:not([data-palette='Original']) :is(.primary, .brand span) {
-  background: var(--paint);
-}
-.app:not([data-palette='Original']) .primary:hover {
-  background: color-mix(in srgb, var(--paint) 85%, black);
-}
-.app:not([data-palette='Original']) .brand span {
-  box-shadow: -4px 3px var(--accent);
-}
 .themes {
   display: flex;
   gap: 8px;
@@ -93,7 +35,6 @@ html:has(dialog[open]) {
   font-size: 13px;
   color: var(--muted);
 }
-.swatches,
 .detail-options {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -114,24 +55,6 @@ html:has(dialog[open]) {
   border-color: var(--green);
   color: var(--green);
   box-shadow: inset 0 0 0 1px var(--green);
-}
-.sample {
-  display: flex;
-  width: 100%;
-  height: 28px;
-  border-radius: 6px;
-  overflow: hidden;
-}
-.sample i {
-  flex: 1;
-  background: var(--paper);
-}
-.sample i:first-child {
-  background: var(--paint);
-  flex: 2;
-}
-.sample i:last-child {
-  background: var(--accent);
 }
 .appearance .primary {
   width: 100%;

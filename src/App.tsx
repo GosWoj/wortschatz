@@ -139,11 +139,7 @@ export function App() {
   }
   const props = { p, update }
   return (
-    <div
-      data-palette={display.palette}
-      data-layout={display.layout}
-      className={dark ? 'app dark' : 'app'}
-    >
+    <div data-layout={display.layout} className={dark ? 'app dark' : 'app'}>
       <header>
         <div className="shell">
           <a href="#vocabulary" className="brand">
