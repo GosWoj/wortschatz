@@ -62,10 +62,25 @@ test('scrolling to the bottom adds 25 words and back to top restores the search 
   await expect(rows).toHaveCount(50)
   await bottom()
   await expect(rows).toHaveCount(61)
+  await expect(page.getByText('61 of 61')).toHaveCount(0)
   await expect(button(page, /^Load .* more/)).toHaveCount(0)
   await press(button(page, 'Back to top'))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
   await expect(page.getByLabel('Search words')).toBeInViewport()
+})
+
+test('Appearance gives each layout its own border without outlining the group', async ({
+  page,
+}) => {
+  await press(button(page, 'Appearance'))
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading', { name: 'Layout', exact: true })).toBeVisible()
+  const group = dialog.getByRole('group', { name: 'Layout' })
+  await expect(group).toHaveCSS('border-width', '0px')
+  for (const name of ['Cards', 'List', 'Compact']) {
+    await expect(group.getByRole('button', { name })).toHaveCSS('border-width', '1px')
+  }
+  await fits(page)
 })
 
 test('inline details, hidden English and a saved favorite', async ({ page }) => {

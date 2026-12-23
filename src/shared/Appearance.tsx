@@ -38,8 +38,8 @@ export function Appearance({ display: d }: { display: Display }) {
               <X />
             </button>
           </div>
-          <h3>Word layout</h3>
-          <div className="switch layout-setting">
+          <h3 id="layout-heading">Layout</h3>
+          <div className="layout-setting" role="group" aria-labelledby="layout-heading">
             {layouts.map((name) => (
               <button key={name} aria-pressed={name === d.layout} onClick={() => d.setLayout(name)}>
                 {name}

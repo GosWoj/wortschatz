@@ -135,7 +135,8 @@ test('duplicate intersections load one batch, leaving cancels pending work, and 
   events[2](true)
   search('der Fall')
   advance(400)
-  expect(screen.getByText('1 of 1')).toBeTruthy()
+  expect(rows()).toHaveLength(1)
+  expect(screen.queryByText('1 of 1')).toBeNull()
   expect(screen.queryByText(/Load .* more/)).toBeNull()
 })
 

@@ -35,10 +35,24 @@ html:has(dialog[open]) {
   font-size: 13px;
   color: var(--muted);
 }
+.layout-setting,
 .detail-options {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: 10px;
+}
+.layout-setting {
+  grid-template-columns: repeat(3, 1fr);
+}
+.layout-setting button {
+  justify-content: center;
+  min-height: 44px;
+  font-size: 13px;
+}
+.layout-setting button[aria-pressed='true'] {
+  background: var(--tint);
+}
+.detail-options {
+  grid-template-columns: repeat(2, 1fr);
 }
 .appearance [aria-pressed] {
   display: flex;

@@ -151,10 +151,10 @@ export function Explorer(props: Props & BrowseProps) {
           </div>
         )}
       </div>
-      {list.length > 0 && (
+      {more > 0 && (
         <div className="paging">
           <span role="status">
-            {Math.min(limit, list.length)} of {list.length}
+            {limit} of {list.length}
           </span>
           <LoadMore {...{ edge, more, load }} />
         </div>
