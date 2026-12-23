@@ -582,13 +582,22 @@
   }
 }
 
+.app {
+  --back-to-top-size: 48px;
+}
+@media (max-width: 760px) {
+  /* Once the paging controls disappear, keep the final status clear of the floating button. */
+  .app .back-to-top ~ .table:last-child {
+    margin-bottom: var(--back-to-top-size);
+  }
+}
 .app .back-to-top {
   position: fixed;
   z-index: 4;
   right: max(16px, env(safe-area-inset-right));
   bottom: calc(var(--nav, 8px) + 16px);
-  width: 48px;
-  height: 48px;
+  width: var(--back-to-top-size);
+  height: var(--back-to-top-size);
   padding: 0;
   border-radius: 50%;
   box-shadow:

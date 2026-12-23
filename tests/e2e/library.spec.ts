@@ -63,6 +63,13 @@ test('scrolling to the bottom adds 25 words and back to top restores the search 
   await bottom()
   await expect(rows).toHaveCount(61)
   await expect(page.getByText('61 of 61')).toHaveCount(0)
+  await bottom()
+  await expect(rows.last()).toBeInViewport()
+  if (test.info().project.use.hasTouch) {
+    const last = await rows.last().boundingBox()
+    const topButton = await button(page, 'Back to top').boundingBox()
+    expect(last!.y + last!.height).toBeLessThanOrEqual(topButton!.y)
+  }
   await expect(button(page, /^Load .* more/)).toHaveCount(0)
   await press(button(page, 'Back to top'))
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
